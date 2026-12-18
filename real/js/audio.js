@@ -1,0 +1,160 @@
+// 《泰奶 ๕๕๕》 sound: recorded clips from ./audio (Thai voices, music, effects).
+// Nothing is faked with a synthesiser: a clip that is missing or not loaded yet is simply silent.
+// Safe to call in any order, before unlock(), or where AudioContext does not exist.
+
+const BASE = './audio/';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+
+// file, volume, playback rate, options
+const SFX = {
+  cup: ['x_cup', .5], pour: ['x_pull', .4], milk: ['x_pull', .4, .88], cream: ['x_pull', .34, .8], lime: ['x_pull', .34, 1.3],
+  pull: ['x_pull', .6], soda: ['x_soda', .5], ice: ['x_ice', .55], sugar: ['x_ice', .26, 1.5], pearl: ['x_ice', .34, .72], jelly: ['x_cup', .5, .72],
+  pack: ['x_pack', .55], serve: ['x_cup', .5, .9], perfect: ['x_perfect', .5], combo: ['x_perfect', .38, 1.26], line: ['x_perfect', .24, 1.5],
+  wrong: ['x_wrong', .45], fail: ['x_wrong', .3, .84], angry: ['x_angry', .6], coin: ['x_coin', .34], click: ['x_click', .3], trash: ['x_cup', .5, .64],
+  hit: ['x_hit', .75], bonk: ['x_hit', .55, .8], splash: ['x_splash', .55], power: ['x_power', .55], laugh: ['x_laugh', .8], meow: ['x_meow', .5],
+  thunder: ['x_thunder', .8], tuk: ['x_tuk', .4], horn: ['x_horn', .4, 1, [0, .17]], farhorn: ['x_horn', .07, .8, [0, .2]]
+};
+const LOOPS = { pour: .5, rain: .42, crowd: .4, traffic: .34, moto: .3 };
+const TRACKS = ['title', 'night0', 'night1', 'night2', 'ending', 'ride'];
+const MUSIC = .17, DUCKED = .4, VOICE = 1.25;
+
+export function createAudio() {
+  const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  let ctx = null, master, musicBus, duck, sfxBus, voiceBus, muffle, loopBus, noiseBuf, book = null, opened = null;
+  let muted = false, song = null, track = null, duckEnd = 0, shoutT = 0, lastShout = -1;
+  const want = new Set(), live = {}, rates = {}, lastPlay = {}, speaking = new Map();
+  const bytes = new Map(), decoded = new Map(), queue = []; let busy = 0;
+
+  const safe = (fn, or) => (...a) => { try { return fn(...a) ?? or; } catch { return or; } }; // sound must never break the game
+  const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+  const ready = () => ctx && !muted && ctx.state === 'running';
+
+  function build() {
+    ctx = new AC({ latencyHint: 'interactive' });
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .2; lim.connect(ctx.destination);
+    master = gain(muted ? 0 : .9, lim); duck = gain(1, master); musicBus = gain(MUSIC, duck);
+    loopBus = gain(1, duck); sfxBus = gain(1, master); voiceBus = gain(VOICE, master);
+    muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 1900; muffle.connect(gain(1.25, voiceBus)); // inside the elephant suit
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const n = noiseBuf.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    document.addEventListener('visibilitychange', safe(() => { (document.hidden ? ctx.suspend() : ctx.resume())?.catch?.(() => {}); }));
+  }
+
+  /* ---------- files: keep the small encoded bytes, decode when needed ---------- */
+  function fetchBytes(file) {
+    const k = book?.packs?.[file]; if (k) return fetchBytes(k[0]).then(b => b && b.slice(k[1], k[1] + k[2]));
+    if (!bytes.has(file)) bytes.set(file, fetch(BASE + file).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) bytes.delete(file); return b; }, () => { bytes.delete(file); return null; }));
+    return bytes.get(file);
+  }
+  function load(file) {
+    if (decoded.has(file)) { const p = decoded.get(file); decoded.delete(file); decoded.set(file, p); return p; }
+    const p = fetchBytes(file).then(b => b && ctx.decodeAudioData(b.slice(0))).catch(() => null).then(b => { if (!b) decoded.delete(file); return b; });
+    decoded.set(file, p);
+    if (file.startsWith('v/')) { const old = [...decoded.keys()].filter(k => k.startsWith('v/')); if (old.length > 40) decoded.delete(old[0]); }
+    return p;
+  }
+  function preload(files) { for (const f of new Set(files.map(f => book.packs?.[f]?.[0] || f))) if (!bytes.has(f) && !queue.includes(f)) queue.push(f); pump(); }
+  function pump() { while (busy < 3 && queue.length) { busy++; fetchBytes(queue.shift()).then(() => { busy--; pump(); }); } }
+  const voiceFiles = who => Object.values(book.lines).map(e => e[0]).filter(f => f.slice(2).replace(/\d*_.*/, '') === who);
+  function open() {
+    return opened ||= fetch(BASE + 'voices.json').then(r => r.ok ? r.json() : null).then(b => {
+      if (!b) { opened = null; return; }
+      book = b; startSong(); syncLoops(); preloadRide();
+      for (const k in b.sfx) load(b.sfx[k][0]);
+      preload([...Object.values(b.orders).flatMap(o => Object.values(o).map(e => e[0])), ...voiceFiles('bank'), ...b.shouts.map(e => e[0])]);
+      setInterval(safe(street), 1000);
+    }).catch(() => { opened = null; });
+  }
+
+  function source(buf, { vol = 1, rate = 1, to = sfxBus, at = 0, pan = 0 }) {
+    const s = ctx.createBufferSource(), g = gain(vol); s.buffer = buf; s.playbackRate.value = rate; s.connect(g);
+    if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to); } else g.connect(to);
+    s.start(ctx.currentTime + at); s.out = g; return s;
+  }
+  function duckFor(sec) {
+    const p = duck.gain, t = ctx.currentTime; duckEnd = Math.max(duckEnd, t + sec);
+    p.cancelScheduledValues(t); p.setTargetAtTime(DUCKED, t, .06); p.setTargetAtTime(1, duckEnd, .35);
+  }
+  function preloadRide() { if (song === 'ride' && book) preload(['p_ride.mp3']); }
+  function fadeOut(s, tau = .05) { const t = ctx.currentTime; s.out.gain.cancelScheduledValues(t); s.out.gain.setTargetAtTime(0, t, tau); s.stop(t + tau * 7); }
+
+  /* ---------- endless files: each holds loop + a copy of its edges, so the seam is inaudible ---------- */
+  async function endless(name, to, vol, fade) {
+    const [file, a, b] = book.loops[name], h = { dead: false }; h.stop = () => { h.dead = true; if (h.s) fadeOut(h.s, fade); };
+    load(file).then(safe(buf => {
+      if (!buf || h.dead) return;
+      const s = h.s = ctx.createBufferSource(), g = s.out = gain(0, to), t = ctx.currentTime;
+      s.buffer = buf; s.loop = true; s.loopStart = a; s.loopEnd = b; s.connect(g); s.start(t, a); g.gain.setTargetAtTime(vol, t, fade); h.ready?.(s);
+    }));
+    return h;
+  }
+  function startSong() {
+    if (!book) return;
+    const old = track; track = null; if (old) old.then(h => h.stop());
+    for (const k of [...decoded.keys()]) if (k.startsWith('m_') && k !== `m_${song}.mp3`) decoded.delete(k); // decoded music is big
+    if (song) track = endless('m_' + song, musicBus, 1, .35);
+  }
+  function syncLoops() {
+    if (!book) return;
+    for (const n in LOOPS) {
+      if (want.has(n) && !live[n]) { const tau = n === 'pour' ? .03 : .3; live[n] = endless('s_' + n, n === 'pour' ? sfxBus : loopBus, LOOPS[n], tau).then(h => { h.ready = s => { s.playbackRate.value = rates[n] ?? 1; }; return h; }); }
+      else if (!want.has(n) && live[n]) { live[n].then(h => h.stop()); delete live[n]; }
+    }
+  }
+
+  /* ---------- people ---------- */
+  function speak(entry, who) {
+    if (!entry || !ready()) return 0;
+    const [file, dur] = entry, asked = ctx.currentTime, token = {}; hush(who); speaking.set(who, token);
+    while (speaking.size > 2) hush(speaking.keys().next().value);
+    load(file).then(safe(buf => {
+      if (!buf || speaking.get(who) !== token || !ready() || ctx.currentTime - asked > 1.6) { if (speaking.get(who) === token) speaking.delete(who); return; }
+      const s = token.s = source(buf, { to: who === 'elephant' ? muffle : voiceBus }); duckFor(buf.duration);
+      s.onended = () => { if (speaking.get(who) === token) speaking.delete(who); };
+    }));
+    return dur;
+  }
+  function hush(who) { const v = speaking.get(who); speaking.delete(who); if (v?.s) fadeOut(v.s, .02); }
+  function street() { // vendors calling from somewhere down the market
+    if (!want.has('crowd') || !ready() || speaking.size || !book.shouts.length) return;
+    if (shoutT-- > 0) return; shoutT = rnd(11, 20) | 0;
+    let i; do i = Math.random() * book.shouts.length | 0; while (i === lastShout && book.shouts.length > 1); lastShout = i;
+    load(book.shouts[i][0]).then(safe(b => { if (b && ready() && want.has('crowd')) source(b, { vol: rnd(.16, .24), pan: pick([-1, 1]) * rnd(.6, .9), to: loopBus }); }));
+  }
+  function air(f, f2, len, v) { // soft breath of wind: slipper in flight, near miss, skid
+    const t = ctx.currentTime, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = gain(0, sfxBus); s.buffer = noiseBuf; s.loop = true; b.type = 'bandpass'; b.Q.value = .8;
+    b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * .35); g.gain.linearRampToValueAtTime(0, t + len); s.connect(b); b.connect(g); s.start(t, Math.random()); s.stop(t + len);
+  }
+  const AIR = { slipper: [500, 1500, .3, .22], whoosh: [400, 1600, .3, .2], skid: [1500, 600, .35, .14] };
+  const bare = t => String(t ?? '').trim().replace(/^(พี่)?แบงค์\s*[:：]\s*/, '');
+
+  return {
+    get muted() { return muted; },
+    unlock: safe(() => {
+      if (!AC) return;
+      if (!ctx) build();
+      open(); if (ctx.state !== 'running' && !document.hidden) ctx.resume()?.catch?.(() => {});
+    }),
+    setMuted: safe(b => { muted = !!b; if (ctx) { master.gain.setTargetAtTime(muted ? 0 : .9, ctx.currentTime, .03); if (muted) for (const w of [...speaking.keys()]) hush(w); } }),
+    /** 'title' | 'night0' | 'night1' | 'night2' | 'ending' | 'ride' | null */
+    music: safe(mode => { const m = TRACKS.includes(mode) ? mode : null; if (m === song) return; song = m; if (ctx) { startSong(); preloadRide(); } }),
+    sfx: safe(name => {
+      if (!ready()) return; const now = ctx.currentTime;
+      if (now - (lastPlay[name] ?? -1) < .05) return; lastPlay[name] = now;
+      if (AIR[name]) return void air(...AIR[name]);
+      const d = SFX[name]; if (!d || !book) return; const [f, vol, rate = 1, times = [0]] = d;
+      load(book.sfx[f][0]).then(safe(b => { if (b && ready() && ctx.currentTime - now < .4) for (const at of times) source(b, { vol, rate: rate * rnd(.97, 1.03), at, pan: name === 'farhorn' ? rnd(-.9, .9) : 0 }); }));
+      if (name === 'laugh') duckFor(1.6);
+    }),
+    /** 'pour' | 'rain' | 'crowd' | 'traffic' | 'moto' */
+    loop: safe((name, on) => { if (want.has(name) === !!on) return; if (on) want.add(name); else want.delete(name); if (ctx) syncLoops(); }),
+    loopRate: safe((name, r) => { rates[name] = r; live[name]?.then(h => { if (h.s) h.s.playbackRate.setTargetAtTime(r, ctx.currentTime, .12); }); }),
+    /** Plays the recording of an exact Thai line from data.js. Returns its length in seconds, 0 if there is none. */
+    line: safe((th, who = 'x') => { if (!book) return 0; const e = book.lines[th] || book.lines[bare(th)]; return speak(e, who); }, 0),
+    /** Seconds line() would take, 0 if it would stay silent. */
+    lineSec: safe(th => ready() && book ? (book.lines[th] || book.lines[bare(th)])?.[1] || 0 : 0, 0),
+    /** Plays "one <drink> please" in that customer's voice. Returns seconds, 0 if there is none. */
+    order: safe((type, drink) => { if (!book) return 0; preload(voiceFiles(type)); return speak(book.orders[type]?.[drink], type); }, 0),
+    voice() { /* kept for callers: people without a recording stay quiet */ }
+  };
+}
