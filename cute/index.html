@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>泰奶 ๕๕๕ 一人夜市求生記</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#2A1438">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;700&family=Noto+Sans+TC:wght@500;700;900&family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/ride.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2A1438;overscroll-behavior:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2A1438;color:#FFE9B8;font:700 22px Mitr,"Noto Sans TC",sans-serif;z-index:99;padding:24px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="ui"></div>
+<div id="boot">鳳姐正在拉鐵門…<br>เจ๊หงส์กำลังเปิดร้าน…</div>
+<script type="module">
+import('./js/main.js').catch(e=>{console.error(e);document.getElementById('boot').textContent='遊戲沒有開起來，請重新整理，或改用支援 WebGL 的瀏覽器。'});
+</script>
+</body>
+</html>
