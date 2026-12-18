@@ -8,7 +8,8 @@ import { initProps, props } from './people-props.js';
 import { KEYS, CKEYS, ANIMS, CAT, LIE, STAND, LOOPS, rest, idle, mood as moodPose, walk } from './characters-anim.js';
 
 // who plays whom
-const WHO = { influencer: ['influencer', 'lady'], tourist: ['tourist'], student: ['student'], auntie: ['auntie'], office: ['office', 'driver'], moto: ['moto'], kid: ['kid'], bank: ['bank'], grandma: ['grandma'], elephant: ['sister'], boss: ['boss'], guard: ['guard'] };
+// who plays whom: the person must match the recorded voice (office, student, influencer, auntie, boss, grandma are women; moto, tourist, elephant, bank, guard, me are men)
+const WHO = { influencer: ['influencer'], tourist: ['tourist'], student: ['sister'], auntie: ['auntie'], office: ['lady'], moto: ['moto'], kid: ['kid'], bank: ['bank'], grandma: ['grandma'], elephant: ['driver', 'office'], me: ['student'], boss: ['boss'], guard: ['guard'] };
 const PLAYER = { x: 0, y: 1.6, z: 0 }, MI = Object.fromEntries(MORPHS.map((n, i) => [n, i]));
 /* expression = blend shape weights; lid 1 closes, -1 opens wide; low = lower lid squeeze; gx/gy gaze */
 const EX = {

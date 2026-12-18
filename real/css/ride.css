@@ -118,3 +118,5 @@
 @keyframes r-wipe{from{transform:translateX(-105%)}to{transform:translateX(105%)}}@keyframes r-flash{from{opacity:1}to{opacity:0}}
 @keyframes r-card{from{transform:translateY(14px);opacity:0}}@keyframes r-star{from{transform:scale(.4);opacity:0}}@keyframes r-fill{to{transform:none}}
 .ride.calm .cue.on,.ride.calm .m.low,.ride.calm .now,.ride.calm .tag{animation:none}.ride.calm .ghost{animation-name:r-flash}.ride.calm .wipe{animation-name:r-flash;inset:0}.ride.calm .splat.cloth{animation-name:r-flash}
+.ride .pop.cross{font-size:27px;color:#fff;background:rgba(20,120,74,.92);padding:7px 20px;border-radius:12px;text-shadow:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.ride .heat{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(90% 80% at 0% 70%,rgba(255,140,40,.6),rgba(255,70,10,.16) 45%,transparent 70%);animation:r-flash .9s both}.ride .heat.r{transform:scaleX(-1)}

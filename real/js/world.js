@@ -48,7 +48,7 @@ export function createWorld(canvas) {
   const solid = uber(atlas), slb = new Batch(atlas), RB = { pbr: [0, .7, 0, 0], l: L.paint, w: .5 }; { const o = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, y = Math.sin(a) * .128, x = Math.cos(a) * (.043 + .007 * Math.sin(a) - .006 * Math.cos(a * 2)); i ? o.lineTo(x, y) : o.moveTo(x, y); } for (const [y, c, d] of [[-.014, '#2c4c6e', .016], [.0025, '#b9b09a', .007]]) slb.add(new THREE.ExtrudeGeometry(o, { depth: d, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 2, curveSegments: 6 }), c, mat(0, y, 0, -Math.PI / 2), RB); for (const s of [-1, 1]) slb.add(tube([[0, .008, -.075], [s * .012, .032, -.05], [s * .036, .034, .0], [s * .043, .006, .035]], .0055, 18, 8), '#2c4c6e', mat(), RB); }
   const slipper = slb.mesh(solid, true); slipper.visible = false; scene.add(slipper); mine.add(hint); mine.add(slipper); let slip = null;
 
-  let hi = null, hintK = 0, pw = 1, pwT = 1, weather = 'clear', night = 0, shk = 0, flash = 0, nextFlash = 6, fwT = 2, jetT = 0, slow = 0, frames = 0, last = 0, ratioCap = innerWidth * innerHeight > 5e5 ? 1.25 : 1.6, sf = 0;
+  let hi = null, hintK = 0, pw = 1, pwT = 1, weather = 'clear', night = 0, shk = 0, flash = 0, nextFlash = 6, fwT = 2, jetT = 0, slow = 0, frames = 0, last = 0, sum = 0, tried = null, held = false, ratioCap = innerWidth * innerHeight > 5e5 ? 1.25 : 1.6, sf = 0;
   const off = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), b3 = new THREE.Box3(), size = new THREE.Vector2();
   const slots = [-.88, 0, .88].map(x => new THREE.Vector3(x, 0, -2.1));
 
@@ -90,9 +90,16 @@ export function createWorld(canvas) {
       if (slip) { slip.t += dt / .5; const t = slip.t; if (t < 1) { slipper.position.lerpVectors(slip.a, slip.b, t); slipper.position.y += Math.sin(t * Math.PI) * .55; slipper.rotation.set(t * 15, t * 4, t * 2); } else { if (slip.cb) { const f = slip.cb; slip.cb = null; fx.burst('star', slip.b); f(); } const k = (t - 1) * .5; slipper.position.set(slip.b.x - k * 1.5, Math.max(.09, slip.b.y + k * 2.6 - k * k * 7), slip.b.z - k * 1.2); slipper.rotation.x += dt * 9 * (slipper.position.y > .13 ? 1 : 0); if (t > 4) { slip = null; slipper.visible = false; } } }
       if (weather === 'songkran') { jetT += dt; const ph = jetT % 5; if (ph < .9) fx.jet(v.set(-3.2, 1.2, -5.2), 1); else if (ph > 2.4 && ph < 3.3) fx.jet(v.set(3.2, 1.2, -6.4), -1); fwT -= dt; if (fwT < 0) { fx.firework(); fwT = 1.6 + Math.random() * 2.6; } }
       fx.resize(renderer.getDrawingBufferSize(size).y, camera.fov); fx.update(dt); cup.update(dt, time);
-      // adaptive resolution for slow phones
-      const now = performance.now(), ft = now - last; last = now; if (ft < 400) { frames++; if (ft > 21) slow++; if (frames >= 45) { if (slow > 24 && ratioCap > .75) { ratioCap = Math.max(.75, ratioCap - .25); api.resize(); } frames = slow = 0; } }
+      api.pace();
       if (sf++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
+    },
+    pace() { // adaptive resolution for slow phones; true when it just changed
+      const now = performance.now(), ft = now - last; last = now; if (ft >= 400 || held) return false;
+      frames++; sum += ft; if (ft > 21) slow++; if (frames < 45) return false;
+      const avg = sum / frames, was = ratioCap, lag = slow > 24; frames = slow = sum = 0;
+      if (tried && avg > tried.avg * .88) { ratioCap = tried.cap; held = true; } // no smoother: the screen is capped (power saving), so keep it sharp
+      else { tried = null; if (lag && ratioCap > .75) { tried = { avg, cap: ratioCap }; ratioCap = Math.max(.75, ratioCap - .25); } }
+      if (ratioCap !== was) api.resize(); return ratioCap !== was;
     },
     resize() { const w = innerWidth || canvas.clientWidth || 1, h = innerHeight || canvas.clientHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ratioCap)); renderer.setSize(w, h, false); canvas.style.width = '100%'; canvas.style.height = '100%'; camera.aspect = w / h; camera.updateProjectionMatrix(); },
   };

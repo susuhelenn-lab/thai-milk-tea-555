@@ -130,7 +130,8 @@ const W = { title: { zh: '泰奶 ๕๕๕', th: 'ชา ๕๕๕' },
 };
 const O = { // never overridden by data.js
   book: { zh: '圖鑑', th: 'ตอนจบ' },
-  skipIntro: { zh: '跳過開場', th: 'ข้ามอินโทร' },
+  toMap: { zh: '回路線圖', th: 'กลับแผนที่' },
+    skipIntro: { zh: '接著玩', th: 'เล่นต่อ' },
   tagline: { zh: '哭著來上班，笑著活下去。', th: 'ร้องไห้มาทำงาน หัวเราะให้รอดไป' },
   nightN: [{ zh: '第一晚', th: 'คืนที่ 1' }, { zh: '第二晚', th: 'คืนที่ 2' }, { zh: '第三晚', th: 'คืนที่ 3' }],
   ice: { none: { zh: '去冰', th: 'ไม่แข็ง' }, less: { zh: '少冰', th: 'แข็งน้อย' }, normal: { zh: '正常冰', th: 'แข็งปกติ' } },
@@ -210,7 +211,7 @@ export function createUI(root, data = {}, handlers = {}) {
       set('time', left, v => { clockN.textContent = (v / 60 | 0) + ':' + String(v % 60).padStart(2, '0'); clock.classList.toggle('tu-late', v <= 20); });
       set('pie', Math.round(60 * (1 - Math.min(1, s.timeLeft / (s.timeTotal || 1)))), v => { const a = v / 60 * Math.PI * 2; pie.setAttribute('d', v <= 0 ? '' : v >= 60 ? 'M24 12a14 14 0 1 1-.1 0z' : `M24 26V12A14 14 0 ${v > 30 ? 1 : 0} 1 ${(24 + Math.sin(a) * 14).toFixed(1)} ${(26 - Math.cos(a) * 14).toFixed(1)}z`); });
     }
-    set('night', s.night, v => tx(nightTag, O.nightN[v] || ''));
+    set('night', s.tag ? s.tag.zh : s.night, v => tx(nightTag, s.tag || O.nightN[v] || ''));
     set('combo', s.combo, (v, o) => { combo.textContent = '×' + v; show(combo, v > 1); if (v > (o || 0) && v > 1) replay(combo, 'tu-slam'); });
     set('laughReady', s.laughReady, v => laughBtn.classList.toggle('tu-dim', !v));
     set('bankReady', s.bankReady, v => bankBtn.classList.toggle('tu-dim', !v));
@@ -502,12 +503,12 @@ export function createUI(root, data = {}, handlers = {}) {
     const stamp = el('tu-stamp', pic('tu-string', svg('0 0 120 120', `<circle cx="60" cy="60" r="55" fill="none" stroke="${RD}" stroke-width="5"/><circle cx="60" cy="60" r="45" fill="none" stroke="${RD}" stroke-width="2.5" stroke-dasharray="3 5"/>`)), txt('tu-stt', () => e.stamp ?? '๕๕๕'));
     m.append(el('tu-pcard', el('tu-pleft', pic('tu-ppic', postcard(e.id)), isNew ? txt('tu-new', O.newEnding) : null, stamp),
       el('tu-pright', txt('tu-h', e.title), el('tu-lines', ...(e.lines || []).map(l => txt('tu-line', l))), statRows({ ...stats, total: stats.total ?? stats.money }, ['total', 'served', 'accuracy', 'rating', 'laughs', 'bankWork', 'cat']),
-        el('tu-trow', btn('tu-pink', L('retry'), leave(retry)), btn('tu-jade', O.book, () => showEndings(), ic(art.book())), btn('tu-wood', L('home'), leave(home))))));
+        el('tu-trow', btn('tu-pink', L('retry'), leave(retry)), btn('tu-jade', O.book, () => showEndings(), ic(art.book())), btn('tu-wood', O.toMap, leave(home))))));
   }
   function pause(on) {
     pausedOn = !!on; modals.querySelector('[data-m="pause"]')?.remove(); if (!on) { modals.querySelector('[data-m="help"]')?.remove(); modals.querySelector('[data-m="endings"]')?.remove(); return; }
     const m = modal('tu-dark', 'pause');
-    m.append(el('tu-sheet tu-pausebox', pic('tu-nap', stickers.bank()), txt('tu-h', L('paused')), btn('tu-pink tu-big', L('resume'), () => handlers.resume?.()), el('tu-trow', btn('tu-jade', L('help'), showHelp, ic(art.help())), btn('tu-jade', O.book, () => showEndings(), ic(art.book()))), el('tu-trow', soundBtn(true), langBtn()), btn('tu-wood', L('home'), () => handlers.home?.())));
+    m.append(el('tu-sheet tu-pausebox', pic('tu-nap', stickers.bank()), txt('tu-h', L('paused')), btn('tu-pink tu-big', L('resume'), () => handlers.resume?.()), el('tu-trow', btn('tu-jade', L('help'), showHelp, ic(art.help())), btn('tu-jade', O.book, () => showEndings(), ic(art.book()))), el('tu-trow', soundBtn(true), langBtn()), btn('tu-wood', O.toMap, () => handlers.home?.())));
   }
 
   /* ---------- weather on the lens ---------- */
