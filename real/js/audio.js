@@ -21,7 +21,7 @@ const MUSIC = .17, DUCKED = .4, VOICE = 1.25;
 
 export function createAudio() {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-  let ctx = null, master, musicBus, duck, sfxBus, voiceBus, muffle, loopBus, noiseBuf, book = null, opened = null;
+  const wanted = []; let ctx = null, master, musicBus, duck, sfxBus, voiceBus, muffle, loopBus, noiseBuf, book = null, opened = null;
   let muted = false, song = null, track = null, duckEnd = 0, shoutT = 0, lastShout = -1;
   const want = new Set(), live = {}, rates = {}, lastPlay = {}, speaking = new Map();
   const bytes = new Map(), decoded = new Map(), queue = []; let busy = 0;
@@ -61,7 +61,7 @@ export function createAudio() {
       if (!b) { opened = null; return; }
       book = b; startSong(); syncLoops(); preloadRide();
       for (const k in b.sfx) load(b.sfx[k][0]);
-      preload([...Object.values(b.orders).flatMap(o => Object.values(o).map(e => e[0])).filter(f => !/^v\/(love|ghost)_/.test(f)), ...voiceFiles('bank'), ...b.shouts.map(e => e[0])]);
+      preload([...b.shouts.map(e => e[0]), ...wanted.filter(f => Object.values(b.packs).some(k => k[0] === f))]);
       setInterval(safe(street), 1000);
     }).catch(() => { opened = null; });
   }
@@ -154,7 +154,7 @@ export function createAudio() {
     /** Seconds line() would take, 0 if it would stay silent. */
     lineSec: safe(th => ready() && book ? (book.lines[th] || book.lines[bare(th)])?.[1] || 0 : 0, 0),
     /** Plays "one <drink> please" in that customer's voice. Returns seconds, 0 if there is none. */
-    want: safe(pack => { const go = () => book && preload(['p_' + pack + '.mp3']); if (book) go(); else opened?.then(go); }), // a side story's voices, fetched when that story is picked
+    want: safe(names => { for (const n of names) if (!wanted.includes('p_' + n + '.mp3')) wanted.push('p_' + n + '.mp3'); if (book) { const have = new Set(Object.values(book.packs).map(k => k[0])); preload(wanted.filter(f => have.has(f))); } }), // only the voices the next stage needs
     order: safe((type, drink) => { if (!book) return 0; preload(voiceFiles(type)); return speak(book.orders[type]?.[drink], type); }, 0),
     voice() { /* kept for callers: people without a recording stay quiet */ }
   };

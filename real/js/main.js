@@ -86,7 +86,7 @@ const folkOf = S => !S || S.ride ? [] : [...(S.folk || pool(S.night)), S.boss, .
 function playStage(i) {
   const S = STAGES[i], past = stages.story(i);
   G = { night: 0, t: 0, heart: 100, rating: 5, combo: 0, best: 0, bankT: 0, bankCall: 0, slipper: 0, catT: 0, laughT: 0, fives: [], customers: [], extras: [], cup: null, active: null, taught: { first: i !== 1 && stages.done(1) }, ...past, base: { ...past }, nightMoney: 0, stage: S, si: i };
-  if (S.line && S.line !== 'main') audio.want(S.line);
+  audio.want([S.line, ...(S.ride ? ['ride', 'moto'] : ['bank', ...folkOf(S), ...(i === 7 ? ['grandma'] : [])])].filter(Boolean));
   if (S.ride) return startRide(S.ride, true, res => { G.ride = { soul: res.soul ?? 0, best: res.best ?? 0, avg: res.avg ?? 0 }; G.money += G.sMoney = Math.round(res.money || 0); phase = 'result'; stages.result(i, G, { lines: S.end }); }, { text: S.text, look: S.look });
   startNight(S.night);
 }
