@@ -61,7 +61,7 @@ export function createAudio() {
       if (!b) { opened = null; return; }
       book = b; startSong(); syncLoops(); preloadRide();
       for (const k in b.sfx) load(b.sfx[k][0]);
-      preload([...Object.values(b.orders).flatMap(o => Object.values(o).map(e => e[0])), ...voiceFiles('bank'), ...b.shouts.map(e => e[0])]);
+      preload([...Object.values(b.orders).flatMap(o => Object.values(o).map(e => e[0])).filter(f => !/^v\/(love|ghost)_/.test(f)), ...voiceFiles('bank'), ...b.shouts.map(e => e[0])]);
       setInterval(safe(street), 1000);
     }).catch(() => { opened = null; });
   }
@@ -154,6 +154,7 @@ export function createAudio() {
     /** Seconds line() would take, 0 if it would stay silent. */
     lineSec: safe(th => ready() && book ? (book.lines[th] || book.lines[bare(th)])?.[1] || 0 : 0, 0),
     /** Plays "one <drink> please" in that customer's voice. Returns seconds, 0 if there is none. */
+    want: safe(pack => { const go = () => book && preload(['p_' + pack + '.mp3']); if (book) go(); else opened?.then(go); }), // a side story's voices, fetched when that story is picked
     order: safe((type, drink) => { if (!book) return 0; preload(voiceFiles(type)); return speak(book.orders[type]?.[drink], type); }, 0),
     voice() { /* kept for callers: people without a recording stay quiet */ }
   };

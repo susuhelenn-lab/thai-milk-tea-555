@@ -9,6 +9,8 @@ import { buildFx } from './world-fx.js';
 const POUR = { tea: '#8f330c', green: '#45651f', coffee: '#2c1208', sala: '#b01428', milk: '#efe3c8', lime: '#c9cf86', soda: '#b9c6c8' };
 const NIGHT = [ // sky top, sky low, haze, density, ambient sky, ambient ground, stars (linear-light, dim)
   ['#0a1020', '#2c2220', '#241a14', .023, '#12141a', '#0c0907', 1], ['#0b0e14', '#2e2a2c', '#201d1d', .028, '#14171c', '#0b0a0a', 0], ['#0d1226', '#46302e', '#2a1c17', .023, '#15161d', '#0e0a08', 1],
+  ['#06121a', '#16302e', '#12211f', .040, '#0f1c1e', '#070d0c', .6], ['#101634', '#4a3550', '#2a1d22', .021, '#171726', '#0e0a0b', 1], // after midnight; the full moon of Loy Krathong
+  ['#3d5f92', '#f2a877', '#b98a78', .030, '#56617a', '#3a2c28', 0], // six in the morning
 ];
 
 export function createWorld(canvas) {
@@ -52,6 +54,14 @@ export function createWorld(canvas) {
   const off = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), b3 = new THREE.Box3(), size = new THREE.Vector2();
   const slots = [-.88, 0, .88].map(x => new THREE.Vector3(x, 0, -2.1));
 
+  // sky lanterns, or the small green lights of the after-midnight market: one draw call, hidden on every other night
+  const floats = (() => {
+    const N = 34, g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const a = new Float32Array(N * 4); for (let i = 0; i < a.length; i++) a[i] = (Math.sin(i * 78.233 + 3.1) * 43758.5453) % 1; for (let i = 0; i < a.length; i++) a[i] = Math.abs(a[i]); g.setAttribute('seed', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = N;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: shared.uTime, w: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'attribute vec4 seed; uniform float t,w; varying vec2 v; varying float k; void main(){ v=uv*2.-1.; float h=fract(seed.y+t*mix(.012,.02,seed.w)); vec3 c=mix(vec3((seed.x-.5)*44.,3.+h*22.,-16.-seed.z*26.),vec3((seed.x-.5)*9.+sin(t*.4+seed.w*20.)*.6,.5+seed.y*2.4+sin(t*.7+seed.z*20.)*.25,-3.6-seed.z*6.),w); k=mix(smoothstep(0.,.1,h)*smoothstep(1.,.75,h)*(.85+.15*sin(t*5.+seed.x*40.)),.35+.65*pow(.5+.5*sin(t*(.6+seed.w)+seed.x*30.),2.),w); vec4 p=modelViewMatrix*vec4(c,1.); p.xy+=position.xy*mix(vec2(1.5,1.9),vec2(.2),w); gl_Position=projectionMatrix*p; }',
+      fragmentShader: 'varying vec2 v; varying float k; uniform float w; void main(){ float r=length(v),b=smoothstep(.42,.36,abs(v.x)+max(0.,-v.y-.1)*.25)*smoothstep(.52,.46,abs(v.y)); vec3 lamp=vec3(1.,.42,.12)*(b*mix(1.5,.5,smoothstep(-.5,.5,v.y))+exp(-r*r*5.)*.28), wisp=vec3(.25,.9,.6)*(exp(-r*r*26.)*1.3+exp(-r*r*5.)*.16); gl_FragColor=vec4(mix(lamp,wisp,w)*k*smoothstep(1.,.8,r),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); mine.add(m); return { set(w) { m.visible = w === 'lantern' || w === 'wisp'; m.material.uniforms.w.value = w === 'wisp' ? 1 : 0; } };
+  })();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const mood = () => { const p = NIGHT[night], wet = weather === 'rain', sk = weather === 'songkran', d = p[3] + (wet ? .010 : 0); far.set(p[0], p[1], p[2], d, p[4], p[5], wet ? 0 : p[6], wet ? 1 : sk ? .55 : 0, wet ? 1 : 0, sk); scene.fog.color.set(p[2]); scene.fog.density = d; dirty = true; };
   const api = {
@@ -67,8 +77,8 @@ export function createWorld(canvas) {
     setCup: c => cup.set(c),
     setPull: (on, ph = 0) => cup.setPull(on, ph),
     pour(id) { const s = id && stations[id]; cup.pour(s ? (s.tap || s.look) : null, POUR[id] || '#ffffff'); },
-    setNight(n) { night = Math.max(0, Math.min(2, n | 0)); mood(); },
-    setWeather(w) { weather = w; street.rain.visible = w === 'rain'; mood(); },
+    setNight(n) { night = Math.max(0, Math.min(NIGHT.length - 1, n | 0)); const g = night === 3; key.color.set(g ? '#e6cfa0' : '#ffb878'); warm.color.set(g ? '#4fae93' : '#ff8a5c'); cool.color.set(g ? '#7fd0d8' : '#9fc0ff'); mood(); }, // after midnight only this stall is lit; the rest of the lane glows green
+    setWeather(w) { weather = w; street.rain.visible = w === 'rain'; floats.set(w); mood(); },
     setPower(b) { pwT = b ? 1 : 0; },
     setShrine(f) { street.shrine.full.visible = !!f; street.shrine.empty.visible = !f; if (f) street.shrine.press = 1; },
     splash() { camera.getWorldDirection(v); v.y = 0; v.normalize(); fx.splash(v, camera.position); },
@@ -78,9 +88,9 @@ export function createWorld(canvas) {
     update(dt, time) {
       dt = Math.min(dt, .05); shared.uTime.value = time;
       // power, with a stutter as it comes back
-      pw += (pwT - pw) * Math.min(1, dt * (pwT ? 4 : 14)); const flick = !calm && pwT && pw < .93 ? (Math.sin(time * 70) > -.1 ? 1 : .25) : 1, p = pw * flick; shared.uPower.value = p; shared.uAmb.value = .10 + .90 * p + flash * .3; if (dirty) bake();
+      pw += (pwT - pw) * Math.min(1, dt * (pwT ? 4 : 14)); const flick = !calm && pwT && pw < .93 ? (Math.sin(time * 70) > -.1 ? 1 : .25) : 1, p = pw * flick; const open = night === 3 ? .3 : 1; shared.uPower.value = p * open; shared.uAmb.value = .10 + .90 * p * (night === 3 ? .5 : 1) + flash * .3; if (dirty) bake();
       if (weather === 'rain' && !calm) { nextFlash -= dt; if (nextFlash < 0) { flash = 1; nextFlash = 7 + Math.random() * 9; } } flash *= Math.exp(-dt * 5); shared.uFlash.value = flash;
-      setLight(p); hemi.intensity += flash * 1.4; scene.environmentIntensity = .09 + .81 * p + flash * .3;
+      setLight(p); hemi.intensity += flash * 1.4 + (night === 5 ? 1.1 : 0); scene.environmentIntensity = .09 + .81 * p + flash * .3;
       // stations: a faint warm lift while pointed at, a small press
       for (const id in stations) { const s = stations[id]; s.hold += ((hi === id ? 1 : 0) - s.hold) * Math.min(1, dt * 10); s.press = Math.max(0, s.press - dt * 3.6); if (!s.mesh) continue; const q = s.press, k = id === 'shrine' ? 0 : 1, sq = q > 0 ? Math.sin(q * 9.5) * q * .035 * k : 0; s.glow.value = s.hold * (.16 + .08 * Math.sin(time * 3.4)) + q * .18; s.mesh.scale.set(1 + sq, 1 - sq, 1 + sq); s.mesh.position.y = 0; }
       hintK += ((hi ? 1 : 0) - hintK) * Math.min(1, dt * 8); hint.visible = hintK > .02; if (hi) { const l = stations[hi].label; hint.position.set(l.x * .96, l.y + .03, l.z * .96); hint.scale.setScalar(hi === 'bank' || hi === 'shrine' ? .16 : .085); } hint.material.uniforms.k.value = hintK * (calm ? .8 : .7 + .3 * Math.sin(time * 3.4));

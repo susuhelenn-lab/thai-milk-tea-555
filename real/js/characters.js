@@ -9,7 +9,8 @@ import { KEYS, CKEYS, ANIMS, CAT, LIE, STAND, LOOPS, rest, idle, mood as moodPos
 
 // who plays whom
 // who plays whom: the person must match the recorded voice (office, student, influencer, auntie, boss, grandma are women; moto, tourist, elephant, bank, guard, me are men)
-const WHO = { influencer: ['influencer'], tourist: ['tourist'], student: ['sister'], auntie: ['auntie'], office: ['lady'], moto: ['moto'], kid: ['kid'], bank: ['bank'], grandma: ['grandma'], elephant: ['driver', 'office'], me: ['student'], boss: ['boss'], guard: ['guard'] };
+const WHO = { influencer: ['influencer'], tourist: ['tourist'], student: ['sister'], auntie: ['auntie'], office: ['lady'], moto: ['moto'], kid: ['kid'], bank: ['bank'], grandma: ['grandma'], elephant: ['driver', 'office'], me: ['student'], boss: ['boss'], guard: ['guard'], nak: ['influencer'], pret: ['office'], kuman: ['kid'] };
+const GHOST = { nak: ['#b4dcd6', '#4fc4c0', .5, 1], pret: ['#a6bfae', '#58b084', .4, 1.24], kuman: ['#ffe6b0', '#ffc050', .3, 1] }; // skin tint, inner glow, its strength, height
 const PLAYER = { x: 0, y: 1.6, z: 0 }, MI = Object.fromEntries(MORPHS.map((n, i) => [n, i]));
 /* expression = blend shape weights; lid 1 closes, -1 opens wide; low = lower lid squeeze; gx/gy gaze */
 const EX = {
@@ -21,6 +22,7 @@ const EX = {
 const VIS = [{ jaw: .30, smile: .12 }, { jaw: .14, pucker: .62 }, { jaw: .10, smile: .30 }, { jaw: .42 }, { jaw: .03, pucker: .12 }, { jaw: .22, pucker: .30 }];
 const SPR = {}; // key -> [stiffness, damping]: close to critical, bodies have weight
 for (const k of [...KEYS, ...CKEYS]) SPR[k] = /^[LR][oyzxw]$/.test(k) ? [150, 21] : /^[LR][abc]$/.test(k) ? [150, 22] : /^f[LR]/.test(k) ? [1600, 76] : k === 'sq' || k === 'hs' ? [260, 24] : /^[hn]r/.test(k) ? [95, 16] : k === 'py' ? [420, 36] : k === 'lie' ? [60, 15] : /^[tu]\d/.test(k) ? [110, 15] : [130, 19];
+const haunted = new Map(); // ghost materials, shared between visits
 const CALM = { sq: .16, hs: 0, hrz: .55, hrx: .75, hry: .85, prz: .5, crz: .6, crx: .75, px: .9, py: .8, pry: .7, cry: .8 };
 
 /* ---------------------------------------------------------- model store, shared by every stall in the page */
@@ -28,7 +30,7 @@ const store = new Map(), waiting = new Map(), todo = [], fresh = []; let pool = 
 const toGeo = p => { const g = new T.BufferGeometry(); for (const [k, [a, n]] of Object.entries(p.attributes)) g.setAttribute(k, new T.BufferAttribute(a, n)); g.setIndex(new T.BufferAttribute(p.index, 1)); if (p.morphs) { g.morphAttributes.position = p.morphs.position.map(a => new T.BufferAttribute(a, 3)); g.morphAttributes.normal = p.morphs.normal.map(a => new T.BufferAttribute(a, 3)); g.morphTargetsRelative = true; } g.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 2); return g; };
 function finish(key, r) { const m = spec(...key), e = { body: toGeo(r.body), hair: r.hair && r.hair.index.length ? toGeo(r.hair) : null, head: r.head ? toGeo(r.head) : null, decal: r.head ? decal(m.face) : null }; store.set(m.key, e); fresh.push(e); const w = waiting.get(m.key); waiting.delete(m.key); if (w) for (const f of w) f(e); return e; }
 const inbox = [], pmemo = new Map();
-function personSpec(type, v) { const k = type + v; let m = pmemo.get(k); if (!m) { m = { ...spec(TYPE_IDS.includes(type) ? type : 'office', type === 'boss' ? 1 : v) }; m.puffy = 0; m.ghost = 0; m.step = type === 'kid' ? .15 : 0; m.jig = []; m.hk = 1; if (type === 'boss') m.scale = 1.58 / 1.7; if (type === 'guard') m.scale = 1.7 / 1.7; pmemo.set(k, m); } return m; }
+function personSpec(type, v) { const k = type + v; let m = pmemo.get(k); if (!m) { m = { ...spec(type === 'kuman' ? 'kid' : TYPE_IDS.includes(type) ? type : 'office', type === 'boss' ? 1 : v) }; m.puffy = 0; m.ghost = 0; m.step = type === 'kid' || type === 'kuman' ? .15 : 0; m.jig = []; m.hk = 1; if (type === 'boss') m.scale = 1.58 / 1.7; if (GHOST[type]) m.scale *= GHOST[type][3]; pmemo.set(k, m); } return m; }
 function request(type, v, cb, urgent) { const k = spec(type, v).key, e = store.get(k); if (e) { cb?.(e); return; } const w = waiting.get(k); if (w) { if (cb) w.push(cb); if (urgent) { const i = todo.findIndex(q => q[2] === k); if (i > 0) todo.unshift(...todo.splice(i, 1)); } return; } waiting.set(k, cb ? [cb] : []); todo[urgent ? 'unshift' : 'push']([type, v, k]); feed(); }
 function feed() {
   if (!pool) { pool = []; try { const n = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4); for (let i = 0; i < n; i++) { const w = new Worker(new URL('./characters-worker.js', import.meta.url), { type: 'module' }), s = { w, job: null, ok: false }; const dead = () => { const i = pool.indexOf(s); if (i >= 0) pool.splice(i, 1); w.terminate(); if (s.job) { todo.unshift(s.job); s.job = null; } }; w.onerror = e => { e.preventDefault?.(); dead(); }; w.onmessage = e => { if (e.data.ready) { s.ok = true; return feed(); } const j = s.job; s.job = null; if (e.data.err) { console.warn('characters: worker build failed', e.data.err); dead(); todo.unshift(j); } else inbox.push([j, e.data.r]); feed(); }; pool.push(s); } } catch { pool = []; } }
@@ -79,6 +81,7 @@ export function createCharacters(world, opts = {}) {
       if (t === 'elephant') put(props.trunkHat(), a.b.head, 0, .165, .012);
       if (t === 'bank') { this.kit = { ph: put(props.phone(1), a.hand.L), jL: put(props.jug(1), a.hand.L), jR: put(props.jug(-1), a.hand.R) }; const P = d.geo.attributes.position; let nz = -9, ny = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < .008 && P.getY(i) > hd[1] + .03 && P.getY(i) < hd[1] + .12 && P.getZ(i) > nz) { nz = P.getZ(i); ny = P.getY(i); } this.kit.inh = put(props.inhaler(), a.b.head, .007, ny - .013 - hd[1], nz - .013 - hd[2]); }
       if (t === 'grandma') { const soft = d.mats.map((m, i) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.emissive = new T.Color('#1f5a48'); c.emissiveIntensity = .16; return c; }); a.mesh.material = soft; }
+      if (GHOST[t]) { const [c0, e0, k0] = GHOST[t]; a.mesh.material = d.mats.map(m => { let c = haunted.get(t + m.uuid); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiply(new T.Color(c0)); c.emissive = new T.Color(e0); c.emissiveMap = m.map; c.emissiveIntensity = k0; haunted.set(t + m.uuid, c); } return c; }); }
       if (this.held) { const h = this.held; this.held = null; this.setHeld(h, this.heldHex); } this.pose(0); this.emotion(0);
     }
     posePerson() {
@@ -206,8 +209,10 @@ export function createCharacters(world, opts = {}) {
   const bank = new Char('bank', new V3(hamC.x, 0, hamC.z)); bank.lieT = 1; bank.x.lie = 1; bank.homeYaw = bank.group.rotation.y = hamYaw; bank.play('hammock');
   const cat = new Char('cat', catSpot); cat.homeYaw = cat.group.rotation.y = Math.atan2(PLAYER.x - catSpot.x, PLAYER.z - catSpot.z) * .8; cat.play('sit');
   request('cat', 0);
-  // everyone else arrives quietly while the title is up, one person at a time
-  (async () => { for (const n of ['moto', 'office', 'student', 'auntie', 'influencer', 'kid', 'tourist', 'driver', 'lady', 'sister', 'grandma', 'boss']) { try { const d = await loadPerson(n); for (const m of d.mats) for (const t of [m.map, m.normalMap]) if (t) { world.renderer.initTexture(t); await new Promise(r => setTimeout(r, 30)); } } catch {} } })();
+  // people are fetched when a stage is going to need them, one at a time, so a visitor who only looks at the title downloads little
+  const asked = new Set(), line = []; let walking = false;
+  function want(types) { for (const t of types) for (const n of WHO[t] || []) if (!asked.has(n)) { asked.add(n); line.push(n); } if (!walking) fetchNext(); }
+  async function fetchNext() { walking = true; while (line.length) { const n = line.shift(); try { const d = await loadPerson(n); for (const m of d.mats) for (const t of [m.map, m.normalMap]) if (t) { world.renderer.initTexture(t); await new Promise(r => setTimeout(r, 30)); } } catch { asked.delete(n); } } walking = false; }
 
   function spawn(type, pos, o = {}) {
     if (type === 'bank') return bank; if (type === 'cat') return cat; if (!WHO[type]) type = 'office';
@@ -232,5 +237,5 @@ export function createCharacters(world, opts = {}) {
     let n = 0; for (const c of chars) { if (!c.ready || n > 44) continue; const g = c.group, s = g.scale.x, put = (x, z, w, l, y = .011) => { const a = g.rotation.y; v1.set(g.position.x + x * Math.cos(a) + z * Math.sin(a), g.position.y + y, g.position.z - x * Math.sin(a) + z * Math.cos(a)); blobs.setMatrixAt(n++, dm.compose(v1, q1.setFromAxisAngle(v2.set(0, 1, 0), a), v2.set(w, 1, l))); }; if (c.isCat) put(0, -.04, .34, .46, .004); else if (c.lieT) put(0, 0, .9, 1.6); else { const k = 1 - clamp(c.jy * 2, 0, .7); put(0, .02, .78 * s * k * (c.model.puffy ? 1.3 : 1), .62 * s * k); } } blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     crowd.update(dt, now);
   }
-  return { spawn, bank, cat, crowd, update, types: TYPE_IDS, variants: VARIANTS, all: chars, get pending() { return waiting.size; }, clear() { for (const c of [...chars]) if (c !== bank && c !== cat) c.remove(); } };
+  return { spawn, want, bank, cat, crowd, update, types: TYPE_IDS, variants: VARIANTS, all: chars, get pending() { return waiting.size; }, clear() { for (const c of [...chars]) if (c !== bank && c !== cat) c.remove(); } };
 }

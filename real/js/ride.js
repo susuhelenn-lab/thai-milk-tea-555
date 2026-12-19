@@ -126,17 +126,18 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
   }
 
   /* ---------- lifecycle ---------- */
-  function start({ role = 'passenger', story = false, onDone } = {}) {
+  function start({ role = 'passenger', story = false, text = null, look = '', onDone } = {}) {
     if (S) stop(); lang = getLang?.() || lang; calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    S = { role, story, onDone, mode: 'howto', t: 0, time: 0, dist: 0, v: 0, x: 0, vx: 0, roll: 0, ts: 1, slow: 0, steer: 0, keys: {}, ptr: null, duckT: 0, duck: 0, money: 0, soul: 100, tea: 100, ice: 100, combo: 0, best: 0, miss: 0, near: 0, hz: [], live: [], yaw: 0, shake: 0, hop: 0, pitch: 0, nav: 0, navT: 7, stars: [], order: null, stopI: 0, talk: 0, sayT: 0, hintT: 0, seen: {}, kick: 0, poseT: 9, hornCd: 0, scrapeT: 0, farT: 2, drops: 0, chatI: 0, phoneT: 0, boost: 0, meT: 0, vq: [] };
-    S.snd = roadSound(audio); S.W = createRideScene(THREE, role); S.route = makeRoute(role); S.W.setCross(S.route.X.map(c => Math.round((c - XING) / CHUNK))); S.hz = S.route.H.sort((a, b) => a.s - b.s);
+    S = { role, story, text: text || {}, onDone, mode: 'howto', t: 0, time: 0, dist: 0, v: 0, x: 0, vx: 0, roll: 0, ts: 1, slow: 0, steer: 0, keys: {}, ptr: null, duckT: 0, duck: 0, money: 0, soul: 100, tea: 100, ice: 100, combo: 0, best: 0, miss: 0, near: 0, hz: [], live: [], yaw: 0, shake: 0, hop: 0, pitch: 0, nav: 0, navT: 7, stars: [], order: null, stopI: 0, talk: 0, sayT: 0, hintT: 0, seen: {}, kick: 0, poseT: 9, hornCd: 0, scrapeT: 0, farT: 2, drops: 0, chatI: 0, phoneT: 0, boost: 0, meT: 0, vq: [] };
+    S.snd = roadSound(audio); S.W = createRideScene(THREE, role); if (look === 'ghost') haunt(S.W.scene); S.route = makeRoute(role); S.W.setCross(S.route.X.map(c => Math.round((c - XING) / CHUNK))); S.hz = S.route.H.sort((a, b) => a.s - b.s);
     if (role === 'driver') S.order = S.route.stops[0]; buildUI(); bind(true); api.active = true; resize(); S.x = lx(1); try { audio?.music?.('ride'); } catch { /* optional */ }
-    const h = HOW[role], c = S.ui.card; c.className = 'layer how on';
+    const h = { ...HOW[role], ...(text ? { title: text.title, story: text.story } : {}) }, c = S.ui.card; c.className = 'layer how on';
     const card = el('card', `<em class="role">${tr(T[role])}</em><h2>${tr(h.title)}</h2><p>${tr(h.story)}</p><ul>${h.rows.map(([i, t]) => `<li>${I[i]}<span>${tr(t)}</span></li>`).join('')}</ul><small>${tr(h.keys)}</small>`, c);
     const b = button('go', `<span>${tr(T.go)}</span><i></i>`, card, go); b.title = tr(T.tapStart); c.onclick = go; S.ui.root.classList.add('wait');
     place(0); S.W.updateCars(0, 0, free, 0); try { const q = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); renderer.setRenderTarget(q); renderer.compile(S.W.scene, S.W.camera); renderer.setRenderTarget(null); q.dispose(); } catch { renderer.setRenderTarget(null); } // same output as the HDR pass, so nothing compiles twice
   }
-  function go() { if (!S || S.mode !== 'howto') return; S.mode = 'ride'; const c = S.ui.card; c.onclick = null; c.className = 'layer'; c.innerHTML = ''; S.ui.root.classList.remove('wait'); sfx('tuk'); S.snd.horn(); if (S.role === 'passenger') say(BRO.start, 3); else pop(T.go); }
+  function go() { if (!S || S.mode !== 'howto') return; S.mode = 'ride'; const c = S.ui.card; c.onclick = null; c.className = 'layer'; c.innerHTML = ''; S.ui.root.classList.remove('wait'); sfx('tuk'); S.snd.horn(); if (S.role === 'passenger') say(S.text.start || BRO.start, 3); else pop(T.go); }
+  function haunt(s) { s.fog.color.set('#23403a'); s.fog.density = .034; s.background.set('#1b322e'); for (const o of s.children) { if (o.isHemisphereLight) { o.color.set('#6f9a98'); o.groundColor.set('#22302a'); } else if (o.isDirectionalLight) o.color.set('#9fc4bd'); else if (o.renderOrder === -10) o.material.color.setRGB(1.5, 4.4, 3.8); } } // three in the morning: same street, colder and foggier
   function stop() { if (!S) return; bind(false); S.snd.close(); S.ui.root.remove(); S.W.dispose(); S = null; api.active = false; }
   function finish(res) { const cb = S?.onDone; if (!S || S.done) return; S.done = true; stop(); cb?.(res); }
   function skip() { finish({ money: 0, heart: 0, perfect: false, skipped: true }); }
@@ -327,8 +328,8 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
       const x0 = path(S.dist), x1 = path(S.dist + 3); S.vx = mix(S.vx, (x1 - x0) / 3 * S.v, 1 - Math.exp(-dt * 10)); S.x = x0; S.roll = mix(S.roll, -S.vx * .075 - S.lean * .13 + (S.shake > .2 ? Math.sin(S.time * 17) * .12 * S.shake : 0), 1 - Math.exp(-dt * 9));
       S.duckT = Math.max(0, S.duckT - rdt); if (S.keys.d && S.duckT < .3 && S.duckT > 0) S.duckT = .3; S.duck = mix(S.duck, S.duckT > 0 ? 1 : 0, 1 - Math.exp(-rdt * 15)); if (!S.ask) cues(s);
       if ((S.poseT -= dt) <= 0 && (S.W.R.pose !== 'bar' || (S.sayT <= 0 && !S.vq.length && !S.ask))) { const R = S.W.R; if (R.pose === 'bar') { const p = ['skewer', 'phone', 'tea'][S.poseI = ((S.poseI ?? -1) + 1) % 3]; R.pose = p; S.poseT = 4.2; if (S.sayT <= 0 && !S.endSay) bro(BRO[p], 2.8); } else { R.pose = 'bar'; S.poseT = 8; } }
-      const ch = S.hz.find(h => h.kind === 'chat' && !h.done); if (ch && S.dist > ch.s && (S.sayT <= 0 || S.dist > ch.s + 14)) { ch.done = 1; const q = CHAT[S.chatI++]; S.talk = 4; S.ui.hint.classList.remove('on'); S.slowAsk = 1; ask(q.q, q.o.map(o => o.t), 4.5, i => { const o = q.o[i]; S.slowAsk = 0; S.soul = clamp(S.soul + o.soul, 4, 100); if (o.boost) S.boost = 1; say(o.r, 3); S.kick = 1; }); }
-      if (left < 60 && !S.arch) { S.arch = S.W.take('arch'); S.arch.position.set(0, 0, -S.route.end - 5); } if (left < 22 && !S.endSay && bro(BRO.end, 3, true)) S.endSay = 1; if (left < .6) { S.mode = 'fin'; S.finT = 0; }
+      const ch = S.hz.find(h => h.kind === 'chat' && !h.done); if (ch && S.dist > ch.s && (S.sayT <= 0 || S.dist > ch.s + 14)) { ch.done = 1; const Q = S.text.chat || CHAT, q = Q[S.chatI++ % Q.length]; S.talk = 4; S.ui.hint.classList.remove('on'); S.slowAsk = 1; ask(q.q, q.o.map(o => o.t), 4.5, i => { const o = q.o[i]; S.slowAsk = 0; S.soul = clamp(S.soul + o.soul, 4, 100); if (o.boost) S.boost = 1; say(o.r, 3); S.kick = 1; }); }
+      if (left < 60 && !S.arch) { S.arch = S.W.take('arch'); S.arch.position.set(0, 0, -S.route.end - 5); } if (left < 22 && !S.endSay && bro(S.text.end || BRO.end, 3, true)) S.endSay = 1; if (left < .6) { S.mode = 'fin'; S.finT = 0; }
     }
     S.dist += S.v * dt;
   }

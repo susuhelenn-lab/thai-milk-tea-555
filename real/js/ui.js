@@ -73,7 +73,7 @@ const FACE = {
   cat: `<path d="M9 22L8 6l11 7h10l11-7-1 16q3 20-15 20T9 22z" fill="#F59A3C" ${ST}/><path d="M24 13v7M18 14l1 5M30 14l-1 5" stroke="#B85A12" stroke-width="3" stroke-linecap="round"/><path d="M14 27q3-4 6 0M28 27q3-4 6 0M24 31q-3 5-7 2M24 31q3 5 7 2M4 29l7 1M44 29l-7 1" ${LN} stroke-width="2.4"/>`,
   me: `${head('#F7C9A0')}<path d="M9 25Q8 8 24 8t15 17l-7-7-6 3-7-3z" fill="#5B3420" ${ST}/><path d="M14 26l6 2-6 2M34 26l-6 2 6 2" ${LN} stroke-width="2.4"/><path d="M19 36q5-3 10 0" ${LN} stroke-width="2.4"/><path d="M13 32v6M35 32v6" stroke="#55C3EE" stroke-width="3" stroke-linecap="round"/>`
 };
-const face = t => `<img class="tu-face" src="img/p_${FACE[t] ? t : 'student'}.jpg" alt="" draggable="false" decoding="async">`;
+const face = t => `<img class="tu-face" src="img/p_${FACE[t] || /^(nak|pret|kuman)$/.test(t) ? t : 'student'}.jpg" alt="" draggable="false" decoding="async">`;
 
 /* big chat stickers */
 const word = (t, x, y, s, f, r = 0, sw = 9) => `<text x="${x}" y="${y}" transform="rotate(${r} ${x} ${y})" font-size="${s}" text-anchor="middle" class="tu-word" fill="${f}" stroke="${K}" stroke-width="${sw}">${t}</text>`;
@@ -440,7 +440,7 @@ export function createUI(root, data = {}, handlers = {}) {
   let title = null;
   function showTitle({ unlocked: ids } = {}) {
     if (ids) unlocked = new Set(ids); hideTitle(); modals.replaceChildren(); title = modal('tu-title', 'title');
-    const count = () => T(O.book) + ' ' + unlocked.size + '/' + (ENDINGS.length || 9);
+    const count = () => T(O.book) + ' ' + unlocked.size + '/' + ENDINGS.length;
     title.append(
       el('tu-tbrand', Object.assign(el('tu-neon'), { innerHTML: '泰奶<b>๕๕๕</b>' }), txt('tu-tagline', O.tagline)),
       el('tu-tmenu', btn('tu-pink tu-big', L('start'), () => handlers.start?.(false)),
@@ -552,6 +552,6 @@ export function createUI(root, data = {}, handlers = {}) {
 
   return {
     setLang, showTitle, hideTitle, showChat, showNightCard, hud, hudVisible: b => { show(hudEl, b); show(deckWrap, b); measure(); }, setOrders, setHint, tray, setCupInfo, pickLevel, pullMeter, packMeter,
-    bubble, moveBubble, clearBubble, subtitle, toast, choice, live: setLive, showSummary, showEnding, showEndings, pause, splash, blackout, rain, laugh, floatText
+    bubble, moveBubble, clearBubble, clearBubbles() { for (const id of [...bub.keys()]) clearBubble(id); }, subtitle, toast, choice, live: setLive, showSummary, showEnding, showEndings, pause, splash, blackout, rain, laugh, floatText
   };
 }
