@@ -296,7 +296,7 @@
 .tui .tu-picking .tu-tray,.tui .tu-choosing .tu-tray,.tui .tu-metering .tu-tray{display:none}
 @media (max-width:700px),(max-height:520px){.tui .tu-hand{display:none!important}.tui .tu-sub{opacity:.96}.tui .tu-subt{font-size:14.5px;line-height:1.3}.tui .tu-subf{width:34px;height:34px}}
 @media (hover:none){.tui .tu-tray .tu-key{display:none}}
-@media (prefers-reduced-motion:reduce){.tui *{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.tui .tu-toast,.tui .tu-float,.tui .tu-drop,.tui .tu-lvh{animation:none!important}.tui .tu-run{display:none}}
+html.calm .tui *{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html.calm .tui .tu-toast,html.calm .tui .tu-float,html.calm .tui .tu-drop,html.calm .tui .tu-lvh{animation:none!important}html.calm .tui .tu-run{display:none}
 .tui .tu-framed{padding:5px;background:#fff;border:2px solid var(--ink);border-radius:10px;transform:rotate(-2deg)}.tui .tu-stkcap{padding-top:3px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;color:var(--hot)}
 @media (max-width:375px) and (orientation:portrait){.tui .tu-sln{font-size:13px;letter-spacing:-.02em}}
 

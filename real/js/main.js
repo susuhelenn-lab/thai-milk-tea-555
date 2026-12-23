@@ -5,12 +5,13 @@ import { createUI } from './ui.js';
 import { createAudio } from './audio.js';
 import { createRide } from './ride.js';
 import { createPost } from './post.js';
-import { STAGES, createStages, label, met, lineInfo, isLast } from './stages.js';
+import { store, prefs, buzz, onPref } from './prefs.js';
+import { STAGES, FREE, createStages, label, met, lineInfo, isLast } from './stages.js';
 import { CUSTOMERS as SIDE, ENDINGS as SIDE_END } from './lines.js';
 
 const D = { ...DATA, CUSTOMERS: { ...DATA.CUSTOMERS, ...SIDE }, ENDINGS: [...DATA.ENDINGS, ...SIDE_END], HELP: [...DATA.HELP,
-  { zh: '看上面的點單，照順序點下面的按鈕，點一下就好。點錯了按退回。叫 Bank 哥沒反應？再按一次就丟拖鞋。', th: 'ลากจอเพื่อหันมอง แตะเพื่อใช้ของ กดค้างตอนเติมชากับมัดถุง หันหลังไปแตะพี่แบงค์ รองเท้าจะลอยไปเอง' },
-  { zh: '鍵盤：1～4 選材料、空白鍵拉茶和交杯、Backspace 退回、F 叫 Bank、X 倒掉、A／D 轉頭、Esc 暫停。', th: 'คีย์บอร์ด: A/D หัน, S มองหลัง, E รับออเดอร์/ส่งแก้ว, Q ขั้นต่อไป, Space ชักชา, F เรียกแบงค์, T ปารองเท้า, X เททิ้ง, Esc พัก' }] };
+  { zh: '看上面的點單，照順序點下面的按鈕，點一下就好。點錯了按退回。叫 Bank 哥沒反應？再按一次就丟拖鞋。', th: 'ดูออเดอร์ด้านบน แล้วแตะปุ่มด้านล่างตามลำดับ แตะครั้งเดียวพอ แตะผิดกดย้อนกลับ เรียกพี่แบงค์แล้วเงียบ? กดอีกทีรองเท้าลอยไปเอง' },
+  { zh: '鍵盤：1～4 選材料、空白鍵拉茶和交杯、Backspace 退回、F 叫 Bank、X 倒掉、A／D 轉頭、Esc 暫停。', th: 'คีย์บอร์ด: 1-4 เลือกส่วนผสม, Space ชักชาและส่งแก้ว, Backspace ย้อนกลับ, F เรียกแบงค์, X เททิ้ง, A/D หัน, Esc พัก' }] };
 D.TUTORIAL = { ...DATA.TUTORIAL, take: { zh: '有客人！點一下客人接單。', th: 'ลูกค้ามาแล้ว! แตะที่ลูกค้าเพื่อรับออเดอร์' } };
 const NIGHT_LEN = 210, GOAL = 1555;
 const SPAWN = [17, 14, 11.5], DECAY = [.07, .11, .14];
@@ -18,10 +19,6 @@ const BASES = ['tea', 'green', 'coffee', 'sala'], MIXES = ['milk', 'lime', 'soda
 const DEV = location.hash === '#dev';
 const rand = (a, b) => a + Math.random() * (b - a), pickOne = a => a[Math.random() * a.length | 0];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('tea555.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('tea555.' + k, JSON.stringify(v)); } catch { /* private mode */ } }
-};
 
 const canvas = document.getElementById('scene');
 const world = createWorld(canvas);
@@ -51,10 +48,11 @@ const ui = createUI(document.getElementById('ui'), D, {
   pause: () => setPause(true), resume: () => setPause(false),
   home: () => goMap(),
   setLang(l) { lang = l; store.set('lang', l); document.documentElement.lang = l === 'th' ? 'th' : 'zh-Hant'; ui.setLang(l); ride.setLang(l); if (G && phase === 'play') { refreshOrders(); guide(false); } },
-  setSound(on) { audio.setMuted(!on); store.set('sound', on); }
+  setSound(on) { audio.setMuted(!on); store.set('sound', on); },
+  reset() { store.reset(); location.reload(); }
 });
 const stages = createStages(document.getElementById('ui'), { store, getLang: () => lang, sfx: n => audio.sfx(n), onPlay: playStage, onTitle: goTitle });
-ui.setLang(lang);
+document.documentElement.lang = lang === 'th' ? 'th' : 'zh-Hant'; ui.setLang(lang);
 audio.setMuted(!store.get('sound', true));
 
 /* ---------- flow ---------- */
@@ -72,26 +70,26 @@ function cleanup() {
   G.customers.forEach(c => { ui.clearBubble('c' + c.id); c.char.remove(); }); ui.clearBubbles(); G.cast = [];
   G.extras.forEach(c => c.remove());
   G.customers = []; G.extras = [];
-  ui.setOrders([]); ui.setHint(null); ui.pickLevel(null, null); ui.pullMeter({ active: false }); ui.packMeter({ active: false });
+  ui.choice(null); ui.setOrders([]); ui.setHint(null); ui.pickLevel(null, null); ui.pullMeter({ active: false }); ui.packMeter({ active: false });
   ui.live({ active: false }); ui.clearBubble('grandma'); ui.setCupInfo(null);
   ['pour', 'rain', 'crowd'].forEach(n => audio.loop(n, false));
   world.pour(null); world.setPull(false, 0); world.highlight(null);
 }
 function goMap(i) {
-  cleanup(); G = null; phase = 'map'; ui.pause(false); ui.hideTitle(); ui.hudVisible(false); ui.rain(false); ui.blackout(false);
+  cleanup(); G = null; phase = 'map'; ui.pause(false); ui.hideTitle(); ui.closeChat(); ui.hudVisible(false); ui.rain(false); ui.blackout(false);
   world.setNight(0); world.setWeather('clear'); world.setPower(true); world.setCup(null); chars.bank.play('hammock'); chars.cat.play('sit'); look(0, -.08);
-  audio.music('title'); stages.map(i); chars.want(folkOf(STAGES[i ?? stages.next()])); // only who the next stage needs: small downloads
+  audio.music('title'); if (STAGES[i]?.endless) i = undefined; stages.map(i); { const f = folkOf(STAGES[i ?? stages.next()]); chars.tidy(f); chars.want(f); } // only who the next stage needs: small downloads
 }
 const folkOf = S => !S || S.ride ? [] : [...(S.folk || pool(S.night)), S.boss, ...(S.finale?.cast || []).map(c => c[0])].filter(Boolean);
 function playStage(i) {
   const S = STAGES[i], past = stages.story(i);
   G = { night: 0, t: 0, heart: 100, rating: 5, combo: 0, best: 0, bankT: 0, bankCall: 0, slipper: 0, catT: 0, laughT: 0, fives: [], customers: [], extras: [], cup: null, active: null, taught: { first: i !== 1 && stages.done(1) }, ...past, base: { ...past }, nightMoney: 0, stage: S, si: i };
   audio.want([S.line, ...(S.ride ? ['ride', 'moto'] : ['bank', ...folkOf(S), ...(i === 7 ? ['grandma'] : [])])].filter(Boolean));
-  if (S.ride) return startRide(S.ride, true, res => { G.ride = { soul: res.soul ?? 0, best: res.best ?? 0, avg: res.avg ?? 0 }; G.money += G.sMoney = Math.round(res.money || 0); phase = 'result'; stages.result(i, G, { lines: S.end }); }, { text: S.text, look: S.look });
+  if (S.ride) return startRide(S.ride, true, res => { G.ride = { soul: res.soul ?? 0, best: res.best ?? 0, avg: res.avg ?? 0, skipped: !!res.skipped }; G.money += G.sMoney = Math.round(res.money || 0); phase = 'result'; stages.result(i, G, { lines: S.end }); }, { text: S.text, look: S.look });
   startNight(S.night);
 }
 function startNight(n) {
-  const S = G.stage, N = S.line ? { drinks: S.drinks, weather: S.weather, chat: S.chat } : D.NIGHTS[n]; chars.want(folkOf(S));
+  const S = G.stage, N = S.line ? { drinks: S.drinks || Object.keys(D.DRINKS).filter(k => k !== 'redsoda'), weather: S.weather, chat: S.chat } : D.NIGHTS[n]; chars.want(folkOf(S));
   Object.assign(G, { N, night: n, t: G.stage.from, spawnT: 1.5, customers: [], extras: [], cup: null, active: null, wave: 0, boss: null, bossDone: 0, sRight: 0, sBest: 0, sAngry: 0, end: G.stage.to, events: (S.line ? S.events : D.EVENTS.filter(e => e.night === n && e.at >= S.from && e.at < S.to)).map(e => ({ ...e })).sort((a, b) => a.at - b.at), nightMoney: 0, nightServed: 0, dark: false, rushT: 0, live: null, pull: null, hold: null, grandma: null, glimpse: !!S.line, cast: [], fin: false, wantShrine: !S.line && n === 2 && !G.flags.shrine, bankBusy: 0, bankDone: false, idleT: 12, over: false });
   phase = 'overlay'; look(0, -.12);
   world.setNight(S.look ?? n); world.setWeather(N.weather); world.setPower(true); world.setShrine(!!S.line || n === 0 || !!G.flags.shrine); world.setCup(null); ui.blackout(false);
@@ -99,7 +97,7 @@ function startNight(n) {
   chars.bank.play('hammock'); chars.cat.play('sit');
   audio.music('night' + n);
   const card = () => stages.intro(G.si, () => {
-    phase = 'play'; ui.hudVisible(true); hud(); guide(); audio.loop('crowd', true); audio.loop('rain', N.weather === 'rain');
+    phase = 'play'; ui.hudVisible(true); hud(); guide(); audio.loop('crowd', true); audio.loop('rain', N.weather === 'rain'); if (document.hidden && !DEV) setPause(true);
   });
   if (S.from || !N.chat || stages.done(G.si)) card(); else ui.showChat(N.chat, card);
 }
@@ -129,7 +127,7 @@ let before = 'play';
 function setPause(b) {
   if (phase === 'ride') return ride.setPaused(b);
   if (b && (phase === 'play' || phase === 'choice')) { before = phase; phase = 'pause'; release(); audio.loop('crowd', false); ui.pause(true); }
-  else if (!b && phase === 'pause') { phase = before; audio.loop('crowd', true); ui.pause(false); }
+  else if (!b && phase === 'pause') { phase = before; if (!G.fin && !G.grandma) audio.loop('crowd', true); ui.pause(false); }
 }
 
 /* ---------- helpers ---------- */
@@ -169,7 +167,7 @@ function bubble(c, line, sec = 3.5, ordering) {
 function heart(d) { G.heart = clamp(G.heart + d, 0, 100); }
 function money(d, v) { G.money = Math.max(0, G.money + d); G.nightMoney += d; if (v) floatAt(v, (d > 0 ? '+' : '') + d + ' ฿', d > 0 ? 'money' : 'bad'); if (d > 0) audio.sfx('coin'); }
 function rate(d) { G.rating = clamp(Math.round((G.rating + d) * 100) / 100, 1, 5); }
-function hud() { ui.hud({ money: G.money, goal: G.stage.line ? 555 : GOAL, heart: G.heart, rating: G.rating, served: G.served, timeLeft: Math.max(0, G.end - G.t), timeTotal: G.end - G.stage.from, night: G.night, tag: label(G.si), combo: G.combo, laughReady: G.laughT <= 0, bankReady: G.bankCall <= 0 });
+function hud() { ui.hud({ money: G.money, goal: G.stage.endless ? 0 : G.stage.line ? 555 : GOAL, heart: G.heart, rating: G.rating, served: G.served, timeLeft: G.stage.endless ? G.t : Math.max(0, G.end - G.t), timeTotal: G.stage.endless ? 0 : G.end - G.stage.from, night: G.night, tag: G.stage.endless ? { zh: `還能氣走 ${Math.max(0, 3 - G.sAngry)} 位`, th: `โกรธหนีได้อีก ${Math.max(0, 3 - G.sAngry)} คน` } : label(G.si), combo: G.combo, laughReady: G.laughT <= 0, bankReady: G.bankCall <= 0 });
   G.sCat = G.cat - G.base.cat; stages.play(G.si, G, G.boss);
   if (!G.cleared && met(G.stage.goals[0], G)) { G.cleared = true; ui.toast(stages.ok(), 'good'); audio.sfx('combo'); }
 }
@@ -191,7 +189,7 @@ function spawnCustomer() {
     : newOrder();
   G.taught.first = true; alone(type);
   const at = new THREE.Vector3(Math.random() < .5 ? -6 : 6, 0, -8.5);
-  const c = { id: ++custId, type, order, char: chars.spawn(type, at), state: 'queue', slot: -1, patience: D.CUSTOMERS[type].patience * [1.75, 1.45, 1.25][G.night] * (first ? 2 : 1), nag: rand(9, 14) };
+  const c = { id: ++custId, type, order, char: chars.spawn(type, at), state: 'queue', slot: -1, patience: D.CUSTOMERS[type].patience * [1.75, 1.45, 1.25][G.night] * (first ? 2 : 1) * (G.stage.endless ? Math.max(.62, 1.05 - G.t / 700) : 1) * (prefs.easy ? 1.8 : 1), nag: rand(9, 14) };
   c.max = c.patience; G.customers.push(c); arrange();
 }
 function spawnBoss() {
@@ -258,7 +256,7 @@ function serve(c) {
   audio.sfx('serve'); G.served++; G.nightServed++;
   const perfect = G.cup.perfect; setCup(null);
   if (!bad.length) {
-    G.right++; G.sRight++; G.combo++; G.best = Math.max(G.best, G.combo); G.sBest = Math.max(G.sBest, G.combo);
+    buzz(18); G.right++; G.sRight++; G.combo++; G.best = Math.max(G.best, G.combo); G.sBest = Math.max(G.sBest, G.combo);
     const tip = Math.round(clamp(c.patience / c.max, 0, 1) * 14) + (perfect ? 6 : 0) + Math.min(G.combo, 8) * 2;
     money(price + tip, v); heart(4); rate(.04); world.burst('money', v); world.burst('heart', v);
     c.char.setDrink?.(D.DRINKS[c.order.drink].color);
@@ -267,7 +265,7 @@ function serve(c) {
     if (c === G.boss && ++G.bossDone < 3) { c.order = newOrder(); c.patience = Math.min(c.max, c.patience + 14); G.active = c; refreshOrders(); bubble(c, pickOne(C.order), 3.5, true); }
     else { if (c === G.boss) { G.boss = null; world.burst('star', v); world.shake(.3); heart(20); } leave(c, 'happy'); }
   } else {
-    G.combo = 0; audio.sfx('wrong');
+    G.combo = 0; audio.sfx('wrong'); buzz([30, 50, 30]);
     const names = bad.map(b => b === 'drink' ? tr(D.DRINKS[c.order.drink].name) : tr(D.LABELS[b][c.order[b]])).join('、');
     ui.toast(tr(D.UI.wrong) + '：' + names, 'bad'); bubble(c, pickOne(C.wrong), 3);
     if (c === G.boss || bad.includes('drink') || bad.length > 1) { G.complaints++; heart(-9); rate(-.2); c.patience *= .75; c.char.setMood('shock'); c.char.play('stomp'); world.shake(.25); if (!G.active) G.active = c; }
@@ -280,6 +278,7 @@ function stormOff(c) {
   audio.sfx('angry'); ui.toast(tr(D.UI.left_angry), 'bad'); G.combo = 0; G.complaints++; G.sAngry++; heart(-11); rate(-.25); world.shake(.3);
   c.char.play('stomp'); leave(c, 'angry'); guide();
   if (c === G.boss) { G.boss = null; G.lost = 2.2; }
+  buzz(80); if (G.stage.endless && G.sAngry >= 3) G.lost = 2.2;
 }
 
 /* ---------- cup and stations ---------- */
@@ -308,7 +307,7 @@ const NONE = { zh: '不加', th: 'ไม่ใส่' };
 const STEP_TITLE = {
   base: { zh: '選茶底', th: 'เลือกน้ำชา' }, mix: { zh: '加什麼？', th: 'ผสมอะไร?' }, sweet: { zh: '甜度', th: 'ความหวาน' }, ice: { zh: '冰塊', th: 'น้ำแข็ง' },
   topping: { zh: '配料', th: 'ท็อปปิ้ง' }, pull: { zh: '拉茶', th: 'ชักชา' }, pack: { zh: '怎麼裝？', th: 'ใส่ถุงหรือแก้ว?' }, serve: { zh: '完成！', th: 'เสร็จแล้ว!' },
-  dark: { zh: '停電了！', th: 'ไฟดับ!' }, fix: { zh: '打開電箱', th: 'เปิดเบรกเกอร์' }, give: { zh: '交給客人', th: 'ส่งให้ลูกค้า' }, start: { zh: '開始拉茶', th: 'เริ่มชัก' }, offer: { zh: '供奉神龕', th: 'ถวายศาล' }
+  dark: { zh: '停電了！', th: 'ไฟดับ!' }, fix: { zh: '打開電箱', th: 'เปิดเบรกเกอร์' }, give: { zh: '交給客人', th: 'ส่งให้ลูกค้า' }, start: { zh: '開始拉茶', th: 'เริ่มชักชา' }, offer: { zh: '供奉神龕', th: 'ถวายศาล' }
 };
 const ORDER = ['base', 'mix', 'sweet', 'ice', 'topping'];
 function stage() {
@@ -404,8 +403,8 @@ function bankWork() { G.bankBusy = 22; chars.bank.play('work'); say('bank', pick
 function throwSlipper() {
   if (G.slipper > 0) return G.bankCall > 0 ? undefined : callBank();
   G.slipper = 14; audio.sfx('slipper');
-  world.throwSlipper(() => {
-    if (!G) return; audio.sfx('hit'); chars.bank.play('hit'); say('bank', pickOne(D.BANK.hit)); world.shake(.2); heart(5); G.sHit = 1; G.woke = 12; G.bankCall = 0;
+  const own = G; world.throwSlipper(() => {
+    if (!G || G !== own) return; audio.sfx('hit'); chars.bank.play('hit'); say('bank', pickOne(D.BANK.hit)); world.shake(.2); heart(5); G.sHit = 1; G.woke = 12; G.bankCall = 0;
   });
 }
 function petCat() {
@@ -499,14 +498,14 @@ function serveGrandma() {
 /* ---------- loop ---------- */
 let uiT = 0;
 function step(dt) {
-  G.t += dt; heart(-DECAY[G.night] * dt * (G.dark ? 4 : 1));
+  G.t += dt; if (G.stage.endless) G.night = Math.min(2, G.t / 100 | 0); heart(-DECAY[G.night] * dt * (G.dark ? 4 : 1) * (prefs.easy ? .5 : 1));
   for (const k of ['bankCall', 'slipper', 'catT', 'laughT', 'woke', 'rushT']) G[k] = Math.max(0, (G[k] || 0) - dt);
   if (G.seq) { const s = G.seq; s.t -= dt; if (s.t <= 0) { if (s.lines.length) { s.t = Math.max(s.gap, (s.show(s.lines.shift()) || 0) + .3); } else { G.seq = null; s.done?.(); if (phase !== 'play') return; } } }
   const left = G.end - G.t, span = G.end - G.stage.from, at = (G.t - G.stage.from) / span; if (G.dark) G.darkT += dt;
   if (G.lost && (G.lost -= dt) <= 0) return endNight();
-  const w = at < .36 ? 1 : at < .68 ? 2 : 3; if (w > G.wave && !G.grandma && (w < 3 || !G.stage.boss)) { G.wave = w; G.spawnT = Math.min(G.spawnT, .6); if (w < 3) stages.wave(w); else stages.rush(); }
+  const w = G.stage.endless ? 1 + (G.t / 60 | 0) : at < .36 ? 1 : at < .68 ? 2 : 3; if (G.stage.endless) { if (w > G.wave) { G.wave = w; G.spawnT = Math.min(G.spawnT, .6); stages.wave(w); } } else if (w > G.wave && !G.grandma && (w < 3 || !G.stage.boss)) { G.wave = w; G.spawnT = Math.min(G.spawnT, .6); if (w < 3) stages.wave(w); else stages.rush(); }
   if (G.stage.boss && !G.bossed && G.t >= G.stage.bossAt) { G.bossed = true; spawnBoss(); }
-  if ((G.spawnT -= dt) <= 0 && left > 14 && !G.grandma && !G.bossed) { spawnCustomer(); G.spawnT = SPAWN[G.night] * [1, .95, .8, .62][G.wave] * rand(.8, 1.2) * (G.rushT > 0 ? .5 : 1); }
+  if ((G.spawnT -= dt) <= 0 && left > 14 && !G.grandma && !G.bossed) { spawnCustomer(); G.spawnT = SPAWN[G.night] * (G.stage.endless ? Math.max(.5, 1 - G.wave * .05) : [1, .95, .8, .62][G.wave]) * (prefs.easy ? 1.2 : 1) * rand(.8, 1.2) * (G.rushT > 0 ? .5 : 1); }
   if (G.events.length && G.t >= G.events[0].at && !G.grandma) { runEvent(G.events.shift()); if (phase !== 'play') return; }
   if (!G.glimpse && G.night < 2 && G.t > 172) glimpse();
   if (G.stage.finale && G.bossed && !G.boss && !G.lost && !G.fin && !G.customers.length && (G.finT = (G.finT || 0) + dt) > 1.6) startFinale(G.stage.finale);
@@ -545,7 +544,7 @@ function step(dt) {
     }
     if (G.bankBusy <= 0) { G.bankDone = false; chars.bank.play('hammock'); say('bank', pickOne(D.BANK.idle)); }
   } else if ((G.idleT -= dt) <= 0) { G.idleT = rand(20, 32); const a = pickOne(['snore', 'inhaler', 'phone']); chars.bank.play(a); if (!G.seq && Math.random() < .6) say('bank', pickOne(D.BANK.idle)); }
-  if (G.heart <= 0) return ending('beach');
+  if (G.heart <= 0) return G.stage.endless ? endNight() : ending('beach');
   if ((uiT -= dt) <= 0) { uiT = .25; hud(); refreshOrders(); }
 }
 function bubbles(dt) {
@@ -553,8 +552,13 @@ function bubbles(dt) {
   for (const c of all) if (c.bubbleT > 0) { c.bubbleT -= dt; const s = project(above(c)); ui.moveBubble('c' + c.id, s.front ? s.x : -999, s.y); }
 }
 let last = performance.now(), turn = 0;
+let drawn = 0, still = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  // battery: a paused game draws nothing new, menus run at 30, play at 60 even on a 120 Hz screen
+  const stop = phase === 'pause' || (phase === 'ride' && ride.still), busy = phase === 'play' || (phase === 'ride' && !ride.idle);
+  world.busy = busy && !stop; if (stop) { if (++still > 3) { last = now; return; } } else still = 0;
+  if (now - drawn < (busy ? 10 : 28)) return; drawn = now;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (phase === 'ride') { if (world.pace()) ride.resize(); ride.update(dt); if (phase === 'ride') return post.render(ride.render, now / 1000); }
   tick(dt);
@@ -590,7 +594,7 @@ function customerAt(x, y) {
 }
 const ndc = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2];
 canvas.addEventListener('pointerdown', e => {
-  audio.unlock(); if (phase !== 'play') return;
+  audio.unlock(); if (phase !== 'play' || e.isPrimary === false) return;
   if (G.pull) return pullTap();
   if (e.button === 2) { const s = world.pick(...ndc(e)); return s === 'bank' ? throwSlipper() : trashCup(); }
   try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
@@ -630,7 +634,26 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k = keyOf(e); if (['a', 'd', 'arrowleft', 'arrowright'].includes(k)) turn = 0; });
 addEventListener('blur', () => { turn = 0; ptr = null; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!DEV) setPause(true); } last = performance.now(); });
-addEventListener('resize', () => { world.resize(); if (phase === 'ride') ride.resize(); });
+addEventListener('resize', () => { still = 0; world.resize(); if (phase === 'ride') ride.resize(); });
+
+onPref(k => { if (k === 'quality') still = 0; });
+
+/* ---------- the phone's back button: close what is open, else pause, else one screen back ---------- */
+function back() {
+  if (ui.closeTop()) return true;
+  if (phase === 'ride') { ride.idle ? leaveRide() : ride.back(); return true; }
+  if (phase === 'play' || phase === 'choice') { setPause(true); return true; }
+  if (phase === 'pause') { setPause(false); return true; }
+  if (phase === 'title') return false;
+  if (phase === 'map') goTitle(); else goMap();
+  return true;
+}
+function leaveRide() { const story = G?.stage?.ride; ride.stop(); world.resize(); if (story) goMap(G.si); else goTitle(); }
+let guard = false; const arm = () => { if (!guard) { guard = true; history.pushState({ tea: 1 }, ''); } };
+addEventListener('pointerup', arm); addEventListener('popstate', () => { guard = false; if (back()) arm(); });
+
+/* ---------- the phone took the graphics away (another app needed them): progress is saved, so start clean ---------- */
+canvas.addEventListener('webglcontextlost', () => { if (phase === 'play') setPause(true); ui.lost(() => location.reload()); });
 
 /* ---------- dev bot: plays the game through the same functions as a person ---------- */
 if (DEV) {

@@ -1,0 +1,23 @@
+/* settings, about, endless night, large text */
+.tui .tu-settings,.tui .tu-about{width:min(520px,100%);align-items:stretch;gap:12px}.tui .tu-settings .tu-h,.tui .tu-about .tu-h{text-align:center}
+.tui .tu-setlist{overflow-y:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}
+.tui .tu-set{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:58px;padding:5px 0;border-bottom:1px solid rgba(255,240,220,.1)}.tui .tu-set:last-child{border-bottom:0}
+.tui .tu-setl{min-width:0;flex:0 1 auto}.tui .tu-setn{font-size:17px;font-weight:500;color:#f3eadb}.tui .tu-sets{font-size:14px;color:rgba(243,234,219,.68)}
+.tui .tu-set input[type=range]{-webkit-appearance:none;appearance:none;width:min(230px,52%);height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.tui input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#f2c46d var(--v),rgba(255,240,220,.2) var(--v))}
+.tui input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#f2c46d var(--v),rgba(255,240,220,.2) var(--v))}
+.tui input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#f3eadb;border:0;box-shadow:0 2px 6px rgba(0,0,0,.5)}.tui input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#f3eadb;border:0}
+.tui input[type=range]:focus-visible,.tui .tu-alink:focus-visible{outline:3px solid #f2c46d;outline-offset:2px;border-radius:8px}
+.tui .tu-btn.tu-sw{position:relative;flex:none;width:60px;min-width:0;min-height:34px;height:34px;padding:0;border-radius:17px;background:rgba(255,240,220,.16);box-shadow:none}.tui .tu-sw::before{content:"";position:absolute;inset:-8px}.tui .tu-sw::after{content:"";position:absolute;left:4px;top:3px;width:26px;height:26px;border-radius:50%;background:#f3eadb;transition:transform .15s}.tui .tu-btn.tu-sw[aria-checked=true]{background:#5fb59b}.tui .tu-sw[aria-checked=true]::after{transform:translateX(24px)}
+.tui .tu-seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,240,220,.1)}.tui .tu-btn.tu-segb{min-width:0;min-height:42px;padding:4px 14px;font-size:15px;background:none;border-color:transparent;box-shadow:none}.tui .tu-btn.tu-segb.tu-sel{background:#f3eadb;color:#1d1815}
+.tui .tu-btn.tu-setb{min-height:44px;font-size:15px;padding:6px 14px}.tui .tu-setb:disabled{opacity:.75;cursor:default}
+.tui .tu-setlinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 22px}.tui .tu-setlinks .tu-link,.tui .tu-alink{min-height:44px;display:inline-flex;align-items:center;padding:6px 8px;background:none;border:0;box-shadow:none;color:#f3eadb;font-size:15px;font-weight:500;text-decoration:underline;text-underline-offset:4px;pointer-events:auto}
+.tui .tu-setp{font-size:16px;line-height:1.6;color:rgba(243,234,219,.88)}.tui .tu-about{overflow-y:auto}.tui .tu-safe{font-size:14px;color:rgba(243,234,219,.8);text-align:center}
+.tui .tu-title .tu-fine{font-size:14px;opacity:.85}
+.sg-free{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));display:flex;align-items:baseline;gap:10px}.sg-free small{font-size:14px;font-weight:500;color:var(--dim)}.sg-free:disabled{opacity:.6;cursor:default}
+.sg-cups{font-size:20px}.sg-cups b{font-size:64px;line-height:1.1;font-weight:700;color:var(--star)!important}
+@media (max-width:760px){.sg-map{position:fixed}.sg-free{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));min-height:42px;padding:8px 14px;font-size:15px}.sg-free small{font-size:13px}}
+@media (max-height:520px) and (orientation:landscape){.sg-free{min-height:34px;padding:4px 14px;font-size:14px;top:8px}.sg-map .sg-top{margin-right:250px}.sg-cups b{font-size:40px}.tui .tu-title .tu-fine{font-size:12px}}
+html.big .tui .tu-subt{font-size:21px;line-height:1.4}html.big .tui .tu-tot,html.big .tui .tu-bubble,html.big .tui .tu-helpt{font-size:19px}html.big .tui .tu-setn{font-size:20px}html.big .tui .tu-sets,html.big .tui .tu-setp{font-size:18px}html.big .sg-strip{font-size:16px;width:240px}html.big .sg-goals li,html.big .sg-info p{font-size:19px}
+@media (max-width:700px) and (orientation:portrait){html.big .sg-strip{width:auto;font-size:14px}html.big .tui .tu-subt{font-size:18px}}
+@media (max-width:700px) and (orientation:portrait){.sg-call{top:42%;padding:10px 0 12px;background:linear-gradient(90deg,transparent,rgba(12,9,8,.86) 18%,rgba(12,9,8,.86) 82%,transparent)}.sg-call b{font-size:34px}.sg-call span{font-size:17px}}

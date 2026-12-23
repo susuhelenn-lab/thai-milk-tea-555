@@ -4,7 +4,10 @@ let T; const cache = new Map();
 const base = new URL('../people/', import.meta.url).href;
 export const PEOPLE = ['influencer', 'tourist', 'student', 'auntie', 'office', 'moto', 'kid', 'boss', 'bank', 'grandma', 'guard', 'sister', 'driver', 'lady'];
 const HAS_HAIR = new Set(['influencer', 'student', 'auntie', 'office', 'boss', 'bank', 'grandma', 'sister', 'driver', 'lady']);
-let texLoader; const tex = (f, srgb) => new Promise(ok => texLoader.load(base + f + '.webp', t => { if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; ok(t); }, undefined, () => ok(null)));
+let texLoader; const tex = (f, srgb) => new Promise(ok => load3(base + f + '.webp', t => { if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; ok(t); }, () => ok(null)));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function load3(url, ok, bad, n = 0) { texLoader.load(url, ok, undefined, () => n < 2 ? setTimeout(load3, 700 * (n + 1), url, ok, bad, n + 1) : bad()); }
+async function bytes(url, n = 0) { try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (n > 1) throw e; await wait(700 * (n + 1)); return bytes(url, n + 1); } }
 // a soft bounce from the steel counter towards the camera keeps eyes out of the dark under an overhead bulb
 const fill = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float f = max(dot(normal, normalize(vViewPosition)), 0.); totalEmissiveRadiance += diffuseColor.rgb * (.06 + .15 * f * f) * vec3(1., .9, .8); }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -16,7 +19,7 @@ const wet = (m, moto) => { // eyes are glossy, lips a little, skin is not
   #endif`); }; m.customProgramCacheKey = () => 'eye' + moto; return m;
 };
 async function build(n) {
-  const [buf, b, bn, h, hn, o, g] = await Promise.all([fetch(base + n + '.bin').then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); }), tex(n + '_b', 1), tex(n + '_bn'), tex(n + '_h', 1), tex(n + '_hn'), HAS_HAIR.has(n) ? tex(n + '_o', 1) : null, n === 'grandma' ? tex(n + '_g', 1) : null]);
+  const [buf, b, bn, h, hn, o, g] = await Promise.all([bytes(base + n + '.bin'), tex(n + '_b', 1), tex(n + '_bn'), tex(n + '_h', 1), tex(n + '_hn'), HAS_HAIR.has(n) ? tex(n + '_o', 1) : null, n === 'grandma' ? tex(n + '_g', 1) : null]); if (!b || !h) throw new Error(n + ': picture missing');
   const hl = new Uint32Array(buf, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let p = 4 + hl;
   const take = (C, c) => { const a = new C(buf, p, c); p += Math.ceil(a.byteLength / 4) * 4; return a; };
   const geo = new T.BufferGeometry(), V = H.n, idx = take(Uint16Array, H.idx.reduce((a, c) => a + c)), q = take(Uint16Array, V * 3), nr = take(Int8Array, V * 4), uv = take(Float32Array, V * 2), si = take(Uint8Array, V * 4), sw = take(Uint8Array, V * 4), mv = take(Uint16Array, H.mv);
@@ -34,6 +37,8 @@ const lits = new Map();
 export function lit(m, k) { let c = lits.get(m); if (!c) { c = m.clone(); const f = m.onBeforeCompile, key = m.customProgramCacheKey(); c.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('(.06 + .15 * f * f)', `(${k.toFixed(2)} * (.35 + .65 * f))`); }; c.customProgramCacheKey = () => key + k; lits.set(m, c); } return c; }
 export function initPeople(THREE) { T = THREE; texLoader ||= new T.TextureLoader(); }
 export function load(n) { let e = cache.get(n); if (!e) { e = { data: null, p: null }; cache.set(n, e); e.p = build(n).then(d => e.data = d).catch(err => { cache.delete(n); console.warn('person', n, err); throw err; }); } return e.p; }
+/** keeps at most `max` people in memory; the ones named in `keep` are never dropped */
+export function trim(keep, max = 8) { for (const [n, e] of cache) { if (cache.size <= max) break; if (!e.data || keep.has(n)) continue; e.data.geo.dispose(); for (const m of e.data.mats) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); const c = lits.get(m); if (c) { c.dispose(); lits.delete(m); } } cache.delete(n); } }
 export const ready = n => cache.get(n)?.data || null;
 
 const FING = [0, 1, 2, 3, 4];

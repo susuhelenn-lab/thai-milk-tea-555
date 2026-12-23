@@ -1,4 +1,5 @@
 // Eight stops on one line: what each stage asks for, the map, the in-game mission strip, wave banners and the result card.
+import { calm as isCalm } from './prefs.js';
 import { LINES, LOVE, GHOSTS } from './lines.js';
 const L = (zh, th) => ({ zh, th });
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z"/></svg>';
@@ -11,7 +12,7 @@ const calm = { t: L('沒有客人氣走', 'ไม่มีลูกค้าโ�
 const boss = name => ({ t: name, n: 3, v: g => g.bossDone || 0, boss: true });
 const MAIN = [
   { id: 's1', ride: 'passenger', name: L('抱緊大哥', 'กอดพี่วินแน่น ๆ'), place: L('素坤逸路', 'ถนนสุขุมวิท'), lead: L('飛機剛落地，上班已經遲到。', 'เพิ่งลงเครื่อง ก็สายซะแล้ว'),
-    goals: [{ t: L('活著到夜市', 'ไปให้ถึงตลาดนัด'), n: 1, v: () => 1 }, { t: L('到站時魂還剩 70%', 'ถึงแล้ววิญญาณเหลือ 70%'), n: 70, v: g => g.ride.soul }, { t: L('連續閃過 8 次', 'หลบติดกัน 8 ครั้ง'), n: 8, v: g => g.ride.best }] },
+    goals: [{ t: L('活著到夜市', 'ไปให้ถึงตลาดนัด'), n: 1, v: g => g.ride?.skipped ? 0 : 1 }, { t: L('到站時魂還剩 70%', 'ถึงแล้ววิญญาณเหลือ 70%'), n: 70, v: g => g.ride.soul }, { t: L('連續閃過 8 次', 'หลบติดกัน 8 ครั้ง'), n: 8, v: g => g.ride.best }] },
   { id: 's2', night: 0, from: 0, to: 100, name: L('第一杯泰奶', 'ชาเย็นแก้วแรก'), place: L('夜市入口', 'หน้าตลาดนัด'), lead: L('你一個人顧攤。嚴格說是一個半。', 'เฝ้าร้านคนเดียว จริง ๆ คือคนครึ่ง'), goals: [right(3), calm, combo(4)] },
   { id: 's3', night: 0, from: 100, to: 210, bossAt: 178, boss: 'influencer', bossName: L('百萬網紅', 'เน็ตไอดอลล้านวิว'), name: L('全場直播中', 'ไลฟ์สดทั้งร้าน'), place: L('主舞台旁', 'ข้างเวที'), lead: L('鏡頭開了，你的黑眼圈也入鏡了。', 'กล้องเปิดแล้ว ขอบตาดำก็เข้ากล้องด้วย'),
     goals: [boss(L('讓百萬網紅喝滿 3 杯', 'ทำให้เน็ตไอดอลครบ 3 แก้ว')), { t: L('直播時大笑一次（連點 ๕๕๕）', 'หัวเราะตอนไลฟ์ 1 ครั้ง (กด ๕๕๕ รัว ๆ)'), n: 1, v: g => g.sAir || 0 }, earn(380)] },
@@ -20,28 +21,31 @@ const MAIN = [
   { id: 's5', night: 1, from: 105, to: 210, bossAt: 160, boss: 'auntie', bossName: L('樂透女王', 'ราชินีหวย'), name: L('神龕的紅汽水', 'น้ำแดงหน้าศาล'), place: L('老榕樹下', 'ใต้ต้นไทร'), lead: L('阿橘一直盯著神龕。最好照牠的意思做。', 'ไอ้ส้มจ้องศาลไม่หยุด ทำตามมันเถอะ'),
     goals: [boss(L('讓樂透女王喝滿 3 杯', 'ทำให้ราชินีหวยครบ 3 แก้ว')), { t: L('替神龕補上紅汽水', 'เติมน้ำแดงที่ศาล'), n: 1, v: g => g.flags.shrine ? 1 : 0 }, calm] },
   { id: 's6', ride: 'driver', name: L('換我送外送', 'ตาเราส่งบ้าง'), place: L('拉差達路口', 'แยกรัชดา'), lead: L('三張訂單，一台機車，零條空的車道。', 'สามออเดอร์ รถคันเดียว เลนว่างศูนย์เลน'),
-    goals: [{ t: L('送完 3 單', 'ส่งครบ 3 ออเดอร์'), n: 1, v: () => 1 }, { t: L('平均 3.5 顆星', 'เฉลี่ย 3.5 ดาว'), n: 3.5, v: g => g.ride.avg }, { t: L('平均 4.3 顆星', 'เฉลี่ย 4.3 ดาว'), n: 4.3, v: g => g.ride.avg }] },
+    goals: [{ t: L('送完 3 單', 'ส่งครบ 3 ออเดอร์'), n: 1, v: g => g.ride?.skipped ? 0 : 1 }, { t: L('平均 3.5 顆星', 'เฉลี่ย 3.5 ดาว'), n: 3.5, v: g => g.ride.avg }, { t: L('平均 4.3 顆星', 'เฉลี่ย 4.3 ดาว'), n: 4.3, v: g => g.ride.avg }] },
   { id: 's7', night: 2, from: 0, to: 105, name: L('潑水節開戰', 'เปิดศึกสงกรานต์'), place: L('水槍大道', 'ถนนปืนฉีดน้ำ'), lead: L('先顧好茶，再顧好自己的臉。', 'ดูแลชาก่อน แล้วค่อยดูแลหน้าตัวเอง'),
     goals: [right(4), combo(5), { t: L('摸阿橘 2 次', 'ลูบไอ้ส้ม 2 ครั้ง'), n: 2, v: g => g.sCat || 0 }] },
   { id: 's8', night: 2, from: 105, to: 210, bossAt: 167, boss: 'office', bossName: L('連鎖店經理', 'ผู้จัดการแฟรนไชส์'), name: L('連鎖店來搶攤', 'แฟรนไชส์บุกยึดร้าน'), place: L('最後一站', 'สถานีสุดท้าย'), lead: L('她帶著合約來。你只有茶和一隻貓。', 'เขามาพร้อมสัญญา เรามีแค่ชากับแมวตัวนึง'),
     goals: [boss(L('讓連鎖店經理喝滿 3 杯', 'ทำให้ผู้จัดการแฟรนไชส์ครบ 3 แก้ว')), earn(420), calm] },
 ];
-export const STAGES = [...MAIN, ...LOVE, ...GHOSTS];
+// the endless night sits outside the story lines: no stars, only a best score
+const ENDLESS = { id: 'free', line: 'free', endless: true, night: 0, look: 4, weather: 'lantern', from: 0, to: 1e6, chat: null, name: L('無盡夜市', 'ตลาดนัดไม่มีวันปิด'), place: L('月亮下的老位子', 'ที่เดิมใต้แสงจันทร์'), lead: L('不收攤，看你能撐幾杯。', 'ไม่ปิดร้าน ดูซิว่าไหวกี่แก้ว'), folk: ['auntie', 'moto', 'influencer', 'tourist', 'office', 'student', 'kid'], drinks: null, events: [],
+  goals: [{ t: L('做對 10 杯', 'ทำถูก 10 แก้ว'), n: 10, v: g => g.sRight }, { t: L('做對 20 杯', 'ทำถูก 20 แก้ว'), n: 20, v: g => g.sRight }, { t: L('做對 35 杯', 'ทำถูก 35 แก้ว'), n: 35, v: g => g.sRight }] };
+export const STAGES = [...MAIN, ...LOVE, ...GHOSTS, ENDLESS], FREE = STAGES.length - 1;
 const lineOf = i => STAGES[i]?.line || 'main', ids = line => STAGES.map((_, i) => i).filter(i => lineOf(i) === line), first = i => ids(lineOf(i))[0], nth = i => i - first(i) + 1, pic = i => lineOf(i) === 'main' ? i + 1 : STAGES[i].id;
 const NEW = { g1: L('新客人：娜娜姐、阿高、金色小朋友', 'ลูกค้าใหม่: พี่นาก พี่สูง น้องทอง'),  s2: L('新飲料：泰奶、檸檬紅茶、粉紅奶', 'เมนูใหม่: ชาเย็น ชามะนาว นมเย็น'), s4: L('新飲料：古早黑咖啡、泰式綠奶', 'เมนูใหม่: โอเลี้ยง ชาเขียวนม'), s7: L('新客人：水槍小孩、穿大象裝的人', 'ลูกค้าใหม่: เด็กปืนฉีดน้ำ คนใส่ชุดช้าง') };
 const O = {
   map: L('今晚的路線', 'เส้นทางคืนนี้'), stars: L('顆星', 'ดาว'), rent: L('攤租', 'ค่าที่'), go: L('出發', 'ไปเลย'), again: L('再玩一次', 'เล่นอีกรอบ'), next: L('下一關', 'ด่านต่อไป'), toMap: L('回路線圖', 'กลับแผนที่'), back: L('回首頁', 'หน้าแรก'), see: L('看結局', 'ดูตอนจบ'),
   locked: L('先通過上一關', 'ผ่านด่านก่อนหน้าก่อนนะ'), must: L('過關條件', 'ต้องทำให้ได้'), bossTag: L('魔王關', 'ด่านบอส'), win: L('過關！', 'ผ่านด่าน!'), lose: L('差一點！', 'อีกนิดเดียว!'), loseSub: L('過關條件還沒達成，再來一次。', 'ยังไม่ครบเงื่อนไข ลองอีกทีนะ'),
-  earned: L('這關賺到', 'ได้จากด่านนี้'), total: L('累計', 'รวม'), right: L('做對', 'ทำถูก'), cups: L('杯', 'แก้ว'), rush: L('尖峰時段', 'ช่วงพีค'), rushSub: L('客人變多了', 'ลูกค้าเยอะขึ้นแล้ว'), bossIn: L('魔王來了', 'บอสมาแล้ว'), bossSub: L('連點 3 杯，別讓他等太久', 'สั่งรวด 3 แก้ว อย่าให้รอนาน'), boss: L('魔王', 'บอส'), okMain: L('過關條件達成！', 'ครบเงื่อนไขแล้ว!'),
+  earned: L('這關賺到', 'ได้จากด่านนี้'), total: L('累計', 'รวม'), right: L('做對', 'ทำถูก'), cups: L('杯', 'แก้ว'), rush: L('尖峰時段', 'ช่วงพีค'), rushSub: L('客人變多了', 'ลูกค้าเยอะขึ้นแล้ว'), bossIn: L('魔王來了', 'บอสมาแล้ว'), bossSub: L('連點 3 杯，別讓他等太久', 'สั่งรวด 3 แก้ว อย่าให้รอนาน'), boss: L('魔王', 'บอส'), free: L('無盡夜市', 'ตลาดไม่มีวันปิด'), best: L('最高', 'สถิติ'), freeLock: L('過第 2 關開放', 'ผ่านด่าน 2 ก่อน'), freeEnd: L('今晚到這裡', 'คืนนี้พอแค่นี้'), freeRule: L('氣走 3 位客人就收攤', 'ลูกค้าโกรธหนีครบ 3 คน ปิดร้าน'), record: L('新紀錄！', 'สถิติใหม่!'), time: L('撐了', 'อยู่ได้'), skipped: L('先跳過這關', 'ข้ามด่านนี้ไปก่อน'), skipSub: L('下一關開了。星星之後再回來拿。', 'ด่านต่อไปเปิดแล้ว ดาวไว้กลับมาเก็บทีหลัง'), okMain: L('過關條件達成！', 'ครบเงื่อนไขแล้ว!'),
 };
 const stageN = n => L(`第 ${n} 關`, `ด่าน ${n}`), waveN = n => L(`第 ${n} 波`, `ระลอกที่ ${n}`);
-export const label = i => stageN(nth(i));
+export const label = i => STAGES[i].endless ? ENDLESS.name : stageN(nth(i));
 export const lineInfo = i => LINES.find(l => l.id === lineOf(i));
-export const isLast = i => ids(lineOf(i)).at(-1) === i;
+export const isLast = i => !STAGES[i].endless && ids(lineOf(i)).at(-1) === i;
 export const met = (g, G) => g.low ? g.v(G) <= g.n : g.v(G) >= g.n;
 
 export function createStages(root, { store, getLang, sfx, onPlay, onTitle }) {
-  const tr = l => typeof l === 'string' ? l : l[getLang()] ?? l.zh, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tr = l => typeof l === 'string' ? l : l[getLang()] ?? l.zh, calm = isCalm();
   const h = (cls, html = '', tag = 'div') => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html; return n; };
   const btn = (cls, t, fn) => { const b = h('sg-btn ' + cls, tr(t), 'button'); b.type = 'button'; b.onclick = () => { sfx('click'); fn(); }; return b; };
   const save = store.get('stages', {}), done = i => !!save[STAGES[i]?.id], open = i => i === first(i) || done(i - 1), count = r => r ? r.stars.filter(Boolean).length : 0;
@@ -68,6 +72,7 @@ export function createStages(root, { store, getLang, sfx, onPlay, onTitle }) {
     const tabs = h('sg-tabs'); LINES.forEach(l => { const b = h('sg-tab ' + l.id + (l.id === cur ? ' on' : ''), `<b>${tr(l.name)}</b><span>${tr(l.sub)}</span><em>${STAR}${total(l.id)}/${ids(l.id).length * 3}</em>`, 'button'); b.type = 'button'; b.setAttribute('aria-pressed', l.id === cur); b.onclick = () => { if (l.id === cur) return; sfx('click'); map(next(l.id)); layer.querySelector('.sg-tab.on')?.focus({ preventScroll: true }); }; tabs.append(b); });
     box.append(h('sg-top', `<h2>${tr(O.map)}</h2><p><b>${total()}</b>/${all.length * 3} ${tr(O.stars)}${cur === 'main' ? `<s></s>${tr(O.rent)} <b>฿${money.toLocaleString('en-US')}</b>/1,555` : ''}</p>`), tabs);
     const line = h('sg-line', '', 'ol'), card = h('sg-card'); line.style.setProperty('--n', all.length); box.append(line, card); m.append(box); m.append(btn('sg-back', O.back, () => { close(); onTitle(); }));
+    const fr = btn('sg-free', O.free, () => { if (done(1)) { close(); onPlay(FREE); } }), rec = store.get('best', {}).cups; fr.append(h('', done(1) ? (rec ? `${tr(O.best)} ${rec} ${tr(O.cups)}` : tr(O.freeRule)) : tr(O.freeLock), 'small')); fr.disabled = !done(1); m.append(fr);
     const pick = (i, focus) => {
       sel = i; const s = STAGES[i], r = save[s.id], ok = open(i);
       [...line.children].forEach((li, k) => { const b = li.firstChild; b.classList.toggle('sel', k === i - base); b.setAttribute('aria-pressed', k === i - base); });
@@ -86,17 +91,25 @@ export function createStages(root, { store, getLang, sfx, onPlay, onTitle }) {
 
   /** the card that names the stage before it starts */
   function intro(i, then) {
-    const s = STAGES[i], m = sheet('sg-intro'); m.append(h('sg-title', `<small>${lineOf(i) === 'main' ? '' : tr(lineInfo(i).name) + ' · '}${tr(label(i))}</small><h2>${tr(s.name)}</h2><p>${tr(O.must)}：${tr(s.goals[0].t)}</p>`));
+    const s = STAGES[i], m = sheet('sg-intro'); m.append(h('sg-title', `<small>${lineOf(i) === 'main' || s.endless ? '' : tr(lineInfo(i).name) + ' · '}${tr(s.endless ? s.place : label(i))}</small><h2>${tr(s.name)}</h2><p>${s.endless ? tr(O.freeRule) : tr(O.must) + '：' + tr(s.goals[0].t)}</p>`));
     let over = false; const fin = () => { if (over || layer !== m) return; over = true; close(); then(); }; m.onclick = fin; setTimeout(fin, 2900);
   }
   function result(i, G, { lines = [], last } = {}) {
-    const s = STAGES[i], got = s.goals.map(g => met(g, G)), win = got[0]; if (!win) got.fill(false);
+    if (STAGES[i].endless) return endless(i, G);
+    const s = STAGES[i], skipped = !!G.ride?.skipped, got = s.goals.map(g => !skipped && met(g, G)), win = got[0] || skipped; if (!win) got.fill(false);
     const data = { money: Math.round(G.sMoney ?? G.nightMoney), served: G.sServed || 0, right: G.sRight || 0, complaints: G.sComplaints || 0, cat: G.sCat || 0, laughs: G.sLaughs || 0, bankWork: G.sWork || 0, flags: G.flags };
-    if (win) record(i, got, data); const m = sheet('sg-result'), box = h('sg-sheet sg-slip'); sfx(win ? 'perfect' : 'fail');
-    box.innerHTML = `<small>${tr(label(i))} · ${tr(s.name)}</small><h2>${tr(win ? O.win : O.lose)}</h2><span class="sg-stars big">${got.map((g, k) => `<i class="${g ? 'on' : ''}" style="--d:${.25 + k * .35}s">${STAR}</i>`).join('')}</span>${win ? '' : `<p>${tr(O.loseSub)}</p>`}${goals(s, { stars: s.goals.map(g => met(g, G)) })}<dl><div><dt>${tr(O.earned)}</dt><dd>฿${data.money}</dd></div>${s.ride ? '' : `<div><dt>${tr(O.right)}</dt><dd>${data.right} ${tr(O.cups)}</dd></div>`}${lineOf(i) === 'main' ? `<div><dt>${tr(O.total)}</dt><dd>฿${story(i, true).money.toLocaleString('en-US')} / 1,555</dd></div>` : ''}</dl>${win && lines.length ? `<div class="sg-lines">${lines.map(l => `<p>${tr(l)}</p>`).join('')}</div>` : ''}`;
+    if (win) record(i, got, data); const m = sheet('sg-result'), box = h('sg-sheet sg-slip'); sfx(skipped ? 'click' : win ? 'perfect' : 'fail');
+    box.innerHTML = `<small>${tr(label(i))} · ${tr(s.name)}</small><h2>${tr(skipped ? O.skipped : win ? O.win : O.lose)}</h2><span class="sg-stars big">${got.map((g, k) => `<i class="${g ? 'on' : ''}" style="--d:${.25 + k * .35}s">${STAR}</i>`).join('')}</span>${skipped ? `<p>${tr(O.skipSub)}</p>` : win ? '' : `<p>${tr(O.loseSub)}</p>`}${goals(s, { stars: skipped ? got : s.goals.map(g => met(g, G)) })}<dl><div><dt>${tr(O.earned)}</dt><dd>฿${data.money}</dd></div>${s.ride ? '' : `<div><dt>${tr(O.right)}</dt><dd>${data.right} ${tr(O.cups)}</dd></div>`}${lineOf(i) === 'main' ? `<div><dt>${tr(O.total)}</dt><dd>฿${story(i, true).money.toLocaleString('en-US')} / 1,555</dd></div>` : ''}</dl>${win && !skipped && lines.length ? `<div class="sg-lines">${lines.map(l => `<p>${tr(l)}</p>`).join('')}</div>` : ''}`;
     if (win && !calm) got.forEach((g, k) => g && setTimeout(() => layer === m && sfx('coin'), 250 + k * 350));
     const row = h('sg-row'); box.append(row); const main = win ? btn('sg-go', last ? O.see : O.next, () => { close(); last ? last() : map(i + 1); }) : btn('sg-go', O.again, () => { close(); onPlay(i); }); row.append(main, ...(win ? [btn('', O.again, () => { close(); onPlay(i); })] : []), btn('', O.toMap, () => map(i))); m.append(box); main.focus({ preventScroll: true });
     return win;
+  }
+
+  function endless(i, G) {
+    const old = store.get('best', {}), cups = G.sRight || 0, isNew = cups > (old.cups || 0), sec = Math.floor(G.t), m = sheet('sg-result'), box = h('sg-sheet sg-slip');
+    if (isNew) store.set('best', { cups, sec, money: G.nightMoney }); sfx(isNew ? 'perfect' : 'line');
+    box.innerHTML = `<small>${tr(O.free)}</small><h2>${tr(isNew ? O.record : O.freeEnd)}</h2><p class="sg-cups"><b>${cups}</b> ${tr(O.cups)}</p><dl><div><dt>${tr(O.best)}</dt><dd>${Math.max(cups, old.cups || 0)} ${tr(O.cups)}</dd></div><div><dt>${tr(O.time)}</dt><dd>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</dd></div><div><dt>${tr(O.earned)}</dt><dd>฿${Math.round(G.nightMoney)}</dd></div></dl>`;
+    const row = h('sg-row'), again = btn('sg-go', O.again, () => { close(); onPlay(i); }); row.append(again, btn('', O.toMap, () => map())); box.append(row); m.append(box); again.focus({ preventScroll: true }); return true;
   }
 
   /* in play */

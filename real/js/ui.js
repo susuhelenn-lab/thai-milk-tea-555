@@ -1,4 +1,6 @@
 // 《泰奶 ๕๕๕》 interface: painted signs, paper slips, rubber bands. All art is inline SVG drawn here.
+import { store, prefs, setPref, calm } from './prefs.js';
+import { offline } from './offline.js';
 // Only static art goes through innerHTML; every piece of text goes through textContent.
 
 /* =============== art =============== */
@@ -47,6 +49,7 @@ const art = {
   pause: () => `<path d="M15 11v26M33 11v26" stroke="${CR}" stroke-width="9" stroke-linecap="round"/>`,
   sound: on => `<path d="M6 18h8l11-9v30l-11-9H6z" fill="${CR}" ${ST}/>` + (on ? `<path d="M31 17q5 7 0 14M37 11q9 13 0 26" fill="none" stroke="${CR}" stroke-width="4" stroke-linecap="round"/>` : `<path d="M32 18l11 12M43 18L32 30" stroke="${PK}" stroke-width="5" stroke-linecap="round"/>`),
   book: () => `<path d="M7 9h34v31H7z" fill="${CR}" ${ST}/><path d="M13 15h22v13H13z" fill="${PK}" ${ST} stroke-width="2"/><path d="M13 28l8-7 6 5 4-3 4 5M14 34h14" ${LN} stroke-width="2.4"/>`,
+  gear: () => `<path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4.3 4.3M31.7 31.7L36 36M36 12l-4.3 4.3M16.3 31.7L12 36" stroke="${CR}" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="9" fill="none" stroke="${CR}" stroke-width="5"/>`,
   help: () => `<path d="M15 17q0-9 9-9t9 8q0 5-5 8-4 2-4 7" fill="none" stroke="${CR}" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="40" r="3.8" fill="${CR}"/>`,
   moto: () => `<circle cx="11" cy="35" r="7.5" fill="${CR}" ${ST}/><circle cx="38" cy="35" r="7.5" fill="${CR}" ${ST}/><path d="M11 35l6-12h13l6 4 2 8M17 23l-6-2M31 24l-1-11h6" ${LN}/><path d="M13 23q8-7 17 1l-2 10h-9z" fill="${YL}" ${ST}/>`,
   star: () => `<path d="M24 4l6 13 14 1.6-10.5 9.5L36.5 42 24 35 11.5 42l3-13.9L4 18.6 18 17z" fill="${YL}" ${ST}/>`,
@@ -130,17 +133,24 @@ const W = { title: { zh: '泰奶 ๕๕๕', th: 'ชา ๕๕๕' },
 };
 const O = { // never overridden by data.js
   book: { zh: '圖鑑', th: 'ตอนจบ' },
+  settings: { zh: '設定', th: 'ตั้งค่า' }, sMusic: { zh: '音樂', th: 'เพลง' }, sVoice: { zh: '人聲', th: 'เสียงพูด' }, sFx: { zh: '音效', th: 'เสียงประกอบ' }, lang: { zh: '語言', th: 'ภาษา' },
+  sEasy: { zh: '輕鬆模式', th: 'โหมดสบาย ๆ' }, sEasySub: { zh: '客人比較有耐心', th: 'ลูกค้าใจเย็นขึ้น' }, sCalm: { zh: '減少閃光與搖晃', th: 'ลดแสงวาบและภาพสั่น' }, sCalmSub: { zh: '對閃光敏感請打開', th: 'ถ้าแพ้แสงวาบให้เปิดไว้' }, sBuzz: { zh: '震動', th: 'สั่น' }, sBig: { zh: '大字', th: 'ตัวหนังสือใหญ่' },
+  sQual: { zh: '畫質', th: 'คุณภาพภาพ' }, qauto: { zh: '自動', th: 'อัตโนมัติ' }, qlow: { zh: '省電', th: 'ประหยัด' }, qhigh: { zh: '最好', th: 'สูงสุด' },
+  sOff: { zh: '離線也能玩', th: 'เล่นแบบออฟไลน์' }, sOffGo: { zh: '下載 {n} MB', th: 'โหลด {n} MB' }, sOffOk: { zh: '已經可以離線玩', th: 'เล่นออฟไลน์ได้แล้ว' }, sOffBad: { zh: '沒下載完，再試一次', th: 'โหลดไม่ครบ ลองอีกที' },
+  sReset: { zh: '清除進度', th: 'ล้างความคืบหน้า' }, sResetAsk: { zh: '星星、結局和最高紀錄都會清掉，救不回來。', th: 'ดาว ตอนจบ และสถิติจะหายหมด กู้คืนไม่ได้' }, sResetYes: { zh: '清除', th: 'ล้างเลย' }, cancel: { zh: '取消', th: 'ยกเลิก' },
+  about: { zh: '關於與授權', th: 'เกี่ยวกับเกม' }, privacy: { zh: '隱私說明', th: 'ความเป็นส่วนตัว' }, safe: { zh: '騎車橋段是遊戲效果，請勿模仿。騎車請戴安全帽。', th: 'ฉากขี่รถเป็นเพียงเกม อย่าทำตาม ขี่รถต้องสวมหมวกกันน็อก' },
+  lostT: { zh: '畫面被手機收回了', th: 'มือถือปิดกราฟิกไป' }, lostSub: { zh: '進度都還在，點一下就回來。', th: 'ความคืบหน้ายังอยู่ แตะเพื่อกลับมา' }, lostGo: { zh: '回到遊戲', th: 'กลับเข้าเกม' },
   toMap: { zh: '回路線圖', th: 'กลับแผนที่' },
     skipIntro: { zh: '接著玩', th: 'เล่นต่อ' },
   tagline: { zh: '哭著來上班，笑著活下去。', th: 'ร้องไห้มาทำงาน หัวเราะให้รอดไป' },
   nightN: [{ zh: '第一晚', th: 'คืนที่ 1' }, { zh: '第二晚', th: 'คืนที่ 2' }, { zh: '第三晚', th: 'คืนที่ 3' }],
-  ice: { none: { zh: '去冰', th: 'ไม่แข็ง' }, less: { zh: '少冰', th: 'แข็งน้อย' }, normal: { zh: '正常冰', th: 'แข็งปกติ' } },
+  ice: { none: { zh: '去冰', th: 'ไม่ใส่น้ำแข็ง' }, less: { zh: '少冰', th: 'น้ำแข็งน้อย' }, normal: { zh: '正常冰', th: 'น้ำแข็งปกติ' } },
   topping: { none: { zh: '不加料', th: 'ไม่ใส่' }, pearl: { zh: '珍珠', th: 'ไข่มุก' }, jelly: { zh: '仙草', th: 'เฉาก๊วย' }, cream: { zh: '奶蓋', th: 'ครีมชีส' } },
   pack: { bag: { zh: '綁袋', th: 'ใส่ถุง' }, lid: { zh: '封蓋', th: 'ปิดฝา' } },
   pull: { zh: '拉茶', th: 'ชักชา' }, pullTip: { zh: '甩到兩邊的瞬間，點！', th: 'สุดแขนเมื่อไหร่ แตะเลย!' }, packTip: { zh: '按住，轉轉轉！', th: 'กดค้าง หมุนๆๆ!' },
   pickSweet: { zh: '要多甜？', th: 'หวานแค่ไหน?' }, pickIce: { zh: '冰塊呢？', th: 'น้ำแข็งล่ะ?' },
   group: { zh: '夜市不睡群', th: 'แก๊งตลาดไม่หลับ' }, app: { zh: '3 人，1 人在睡', th: '3 คน หลับ 1 คน' }, skipChat: { zh: '已讀跳過', th: 'อ่านแล้วข้าม' }, toWork: { zh: '好，上工！', th: 'ลุยงาน!' }, typing: { zh: '隨便回個貼圖…', th: 'ส่งสติกเกอร์ไปก่อน…' },
-  traffic: { zh: '塞車模式', th: 'โหมดรถติด' }, trafficSub: { zh: '曼谷的路，坐哪邊都刺激', th: 'ถนนกรุงเทพฯ นั่งตรงไหนก็เสียว' },
+  traffic: { zh: '塞車模式', th: 'โหมดรถติด' }, trafficSub: { zh: '曼谷的路，坐哪邊都刺激', th: 'ถนนกรุงเทพฯ นั่งตรงไหนก็ลุ้น' },
   passenger: { zh: '乘客', th: 'ผู้โดยสาร' }, passengerSub: { zh: '機車後座，抱緊大哥', th: 'ซ้อนท้ายวิน กอดพี่ให้แน่น' }, driver: { zh: '外送員', th: 'ไรเดอร์' }, driverSub: { zh: '第一視角送泰奶', th: 'ส่งชานมมุมมองคนขี่' }, back: { zh: '回上一頁', th: 'กลับ' },
   total: { zh: '累計', th: 'รวมทั้งหมด' }, accuracy: { zh: '做對', th: 'ทำถูก' }, laughs: { zh: '大笑', th: 'หัวเราะ' }, bankWork: { zh: 'Bank 工作', th: 'แบงค์ทำงาน' }, cat: { zh: '摸貓', th: 'ลูบแมว' }, sec: { zh: ' 秒', th: ' วิ' }, times: { zh: ' 次', th: ' ครั้ง' }, newEnding: { zh: '新結局！', th: 'ตอนจบใหม่!' }, on: { zh: '開', th: 'เปิด' }, off: { zh: '關', th: 'ปิด' }, receipt: { zh: '泰奶 ๕๕๕ 收據', th: 'ใบเสร็จ ชา ๕๕๕' }, viewers: { zh: '人在看', th: 'คนดู' }, locked: { zh: '？？？', th: '???' }
 };
@@ -150,8 +160,7 @@ const WHO = { bank: { zh: 'Bank 哥', th: 'พี่แบงค์' }, boss: { 
 export function createUI(root, data = {}, handlers = {}) {
   const { UI = {}, LABELS = {}, DRINKS = {}, ENDINGS = [], HELP = [], CUSTOMERS = {} } = data;
   let lang = data.lang || 'zh', sound = true, unlocked = new Set(), pausedOn = false;
-  try { sound = data.sound ?? JSON.parse(localStorage.getItem('tea555.sound') ?? 'true'); } catch { /* private mode */ }
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { sound = data.sound ?? store.get('sound', true); } catch { /* private mode */ }
 
   /* --- tiny dom helpers --- */
   const T = v => v == null ? '' : typeof v === 'function' ? T(v()) : typeof v === 'object' ? (v[lang] ?? v.zh ?? '') : String(v);
@@ -198,7 +207,7 @@ export function createUI(root, data = {}, handlers = {}) {
   function hud(s) {
     const set = (k, v, fn) => { if (v !== undefined && H[k] !== v) { const old = H[k]; H[k] = v; fn(v, old); } };
     set('money', s.money == null ? undefined : Math.round(s.money), (v, o) => { money.textContent = '฿' + v.toLocaleString('en-US'); if (o !== undefined && v !== o) replay(money, v > o ? 'tu-up' : 'tu-down'); });
-    set('goal', s.goal, v => { goal.textContent = '/' + v.toLocaleString('en-US'); });
+    set('goal', s.goal, v => { goal.textContent = v ? '/' + v.toLocaleString('en-US') : ''; });
     if (H.goal) set('ratio', Math.round(Math.min(1, Math.max(0, H.money / H.goal)) * 100), v => { bar.style.width = v + '%'; board.classList.toggle('tu-rich', v >= 100); });
     set('heart', s.heart == null ? undefined : Math.round(s.heart), (v, o) => {
       hFill.style.transform = `translateY(${78 - Math.max(0, Math.min(100, v)) * .5}px)`; hNum.textContent = v;
@@ -436,6 +445,27 @@ export function createUI(root, data = {}, handlers = {}) {
     m.append(el('tu-sheet tu-album', el('tu-hrow', txt('tu-h', L('endings')), count), grid, btn('tu-pink', L('close'), () => { m.close(); onClose?.(); })));
   }
 
+  /* settings: plain rows, every change applies at once */
+  function showSettings() {
+    const m = modal('tu-dark', 'settings'), row = (label, sub, ctl) => el('tu-set', el('tu-setl', txt('tu-setn', label), sub ? txt('tu-sets', sub) : null), ctl);
+    const slide = (k, label) => { const i = document.createElement('input'); i.type = 'range'; i.min = 0; i.max = 100; i.step = 5; i.value = Math.round(prefs[k] * 100); i.setAttribute('aria-label', T(label)); i.style.setProperty('--v', i.value + '%'); i.oninput = () => { i.style.setProperty('--v', i.value + '%'); setPref(k, i.value / 100); }; i.onchange = () => handlers.sfx?.('coin'); return row(label, null, i); };
+    const flip = (k, label, sub, get = () => !!prefs[k]) => { const b = btn('tu-sw', null, () => { setPref(k, !get()); draw(); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', T(label)); const draw = () => { b.setAttribute('aria-checked', get()); }; draw(); return row(label, sub, b); };
+    const q = el('tu-seg', ...['auto', 'low', 'high'].map(k => { const b = btn('tu-segb', O['q' + k], () => { setPref('quality', k); mark(); }); b.dataset.q = k; return b; })), mark = () => { for (const b of q.children) { b.classList.toggle('tu-sel', b.dataset.q === prefs.quality); b.setAttribute('aria-pressed', b.dataset.q === prefs.quality); } }; mark();
+    const list = el('tu-setlist', slide('music', O.sMusic), slide('voice', O.sVoice), slide('fx', O.sFx), flip('easy', O.sEasy, O.sEasySub), flip('calm', O.sCalm, O.sCalmSub, calm), flip('big', O.sBig), navigator.vibrate && matchMedia('(pointer:coarse)').matches ? flip('buzz', O.sBuzz) : null, row(O.sQual, null, q), row(O.lang, null, langBtn()));
+    offline.size().then(mb => { if (!mb || !m.isConnected) return; const b = btn('tu-wood tu-setb', () => T(O.sOffGo).replace('{n}', mb), async () => { if (b._on) return; b._on = true; const say = v => tx(b.querySelector('.tu-bt'), v), ok = await offline.fetchAll(p => say(Math.round(p * 100) + '%')); b._on = false; say(ok ? O.sOffOk : O.sOffBad); b.disabled = ok; }); offline.done().then(ok => { if (ok) { tx(b.querySelector('.tu-bt'), O.sOffOk); b.disabled = true; } }); list.append(row(O.sOff, null, b)); });
+    m.append(el('tu-sheet tu-settings', txt('tu-h', O.settings), list, el('tu-setlinks', btn('tu-link', O.about, showAbout), btn('tu-link', O.sReset, askReset)), btn('tu-pink', L('close'), m.close)));
+  }
+  function askReset() { const m = modal('tu-dark', 'reset'); m.append(el('tu-sheet', txt('tu-h', O.sReset), txt('tu-setp', O.sResetAsk), el('tu-trow', btn('tu-pink', O.cancel, m.close), btn('tu-wood', O.sResetYes, () => handlers.reset?.())))); }
+  function showAbout() {
+    const m = modal('tu-dark', 'about'), a = (href, v) => { const n = document.createElement('a'); n.href = href; n.target = '_blank'; n.rel = 'noopener'; n.className = 'tu-alink'; return tx(n, v); };
+    m.append(el('tu-sheet tu-about', txt('tu-h', O.about), txt('tu-setp', { zh: '人物、店家和故事都是虛構的。鬼故事改編自泰國民間傳說，沒有冒犯的意思。', th: 'ตัวละคร ร้าน และเรื่องราวเป็นเรื่องสมมติ เรื่องผีดัดแปลงจากตำนานพื้นบ้านไทย ไม่มีเจตนาลบหลู่' }), txt('tu-setp', O.safe),
+      txt('tu-setp', { zh: '泰語配音由 AI 語音製作（ElevenLabs），沒有模仿真人。', th: 'เสียงพากย์ไทยสร้างด้วยเสียง AI (ElevenLabs) ไม่ได้เลียนเสียงบุคคลจริง' }),
+      txt('tu-setp', { zh: '人物模型：Microsoft Rocketbox（MIT）。3D 引擎：three.js（MIT）。字型：Mitr、IBM Plex Sans Thai、Noto Sans TC、Chiron GoRound TC（SIL OFL）。', th: 'โมเดลตัวละคร: Microsoft Rocketbox (MIT) เอนจิน 3D: three.js (MIT) ฟอนต์: Mitr, IBM Plex Sans Thai, Noto Sans TC, Chiron GoRound TC (SIL OFL)' }),
+      el('tu-setlinks', a('privacy.html', O.privacy), a('people/LICENSE.txt', 'Rocketbox'), a('vendor/three.LICENSE', 'three.js')), btn('tu-pink', L('close'), m.close)));
+  }
+  const closeTop = () => { for (const k of ['reset', 'about', 'settings', 'help', 'endings', 'ride']) { const m = modals.querySelector(`[data-m="${k}"]`); if (m) { m.remove(); return true; } } return false; };
+  function lost(go) { const m = modal('tu-dark', 'lost'); m.append(el('tu-sheet', txt('tu-h', O.lostT), txt('tu-setp', O.lostSub), btn('tu-pink tu-big', O.lostGo, go))); }
+
   /* title */
   let title = null;
   function showTitle({ unlocked: ids } = {}) {
@@ -445,13 +475,13 @@ export function createUI(root, data = {}, handlers = {}) {
       el('tu-tbrand', Object.assign(el('tu-neon'), { innerHTML: '泰奶<b>๕๕๕</b>' }), txt('tu-tagline', O.tagline)),
       el('tu-tmenu', btn('tu-pink tu-big', L('start'), () => handlers.start?.(false)),
         el('tu-tlinks', btn('tu-link', O.traffic, showRide), btn('tu-link', O.skipIntro, () => handlers.start?.(true)), btn('tu-link', count, () => showEndings()))),
-      el('tu-tcorner', iconBtn('tu-jade', L('help'), ic(art.help()), showHelp), soundBtn(false), langBtn()),
+      el('tu-tcorner', iconBtn('tu-jade', L('help'), ic(art.help()), showHelp), iconBtn('tu-jade', O.settings, ic(art.gear()), showSettings), langBtn()),
       txt('tu-fine', () => T(L('fictional')) + ' ' + T(L('photosensitive'))));
   }
   function hideTitle() { title?.remove(); title = null; modals.querySelector('[data-m="ride"]')?.remove(); }
   function showRide() {
     const m = modal('tu-dark', 'ride'); const card = (r, cls) => { const b = btn('tu-rcard ' + cls, null, () => { m.close(); handlers.ride?.(r); }); b.append(pic('tu-rpic', RIDE_ART[r]), txt('tu-rname', O[r]), txt('tu-rsub', O[r + 'Sub'])); return b; };
-    m.append(el('tu-rsheet', txt('tu-h tu-hlight', O.traffic), txt('tu-rlead', O.trafficSub), el('tu-rcards', card('passenger', 'tu-orange'), card('driver', 'tu-jade')), btn('tu-wood', O.back, m.close)));
+    m.append(el('tu-rsheet', txt('tu-h tu-hlight', O.traffic), txt('tu-rlead', O.trafficSub), el('tu-rcards', card('passenger', 'tu-orange'), card('driver', 'tu-jade')), txt('tu-safe', O.safe), btn('tu-wood', O.back, m.close)));
   }
 
   /* phone */
@@ -506,9 +536,9 @@ export function createUI(root, data = {}, handlers = {}) {
         el('tu-trow', btn('tu-pink', L('retry'), leave(retry)), btn('tu-jade', O.book, () => showEndings(), ic(art.book())), btn('tu-wood', O.toMap, leave(home))))));
   }
   function pause(on) {
-    pausedOn = !!on; modals.querySelector('[data-m="pause"]')?.remove(); if (!on) { modals.querySelector('[data-m="help"]')?.remove(); modals.querySelector('[data-m="endings"]')?.remove(); return; }
+    pausedOn = !!on; modals.querySelector('[data-m="pause"]')?.remove(); if (!on) { for (const k of ['help', 'endings', 'settings', 'about', 'reset']) modals.querySelector(`[data-m="${k}"]`)?.remove(); return; }
     const m = modal('tu-dark', 'pause');
-    m.append(el('tu-sheet tu-pausebox', pic('tu-nap', stickers.bank()), txt('tu-h', L('paused')), btn('tu-pink tu-big', L('resume'), () => handlers.resume?.()), el('tu-trow', btn('tu-jade', L('help'), showHelp, ic(art.help())), btn('tu-jade', O.book, () => showEndings(), ic(art.book()))), el('tu-trow', soundBtn(true), langBtn()), btn('tu-wood', O.toMap, () => handlers.home?.())));
+    m.append(el('tu-sheet tu-pausebox', pic('tu-nap', stickers.bank()), txt('tu-h', L('paused')), btn('tu-pink tu-big', L('resume'), () => handlers.resume?.()), el('tu-trow', btn('tu-jade', L('help'), showHelp, ic(art.help())), btn('tu-jade', O.book, () => showEndings(), ic(art.book()))), el('tu-trow', soundBtn(true), btn('tu-wood', O.settings, showSettings, ic(art.gear()))), btn('tu-wood', O.toMap, () => handlers.home?.())));
   }
 
   /* ---------- weather on the lens ---------- */
@@ -551,7 +581,7 @@ export function createUI(root, data = {}, handlers = {}) {
   setLang(lang); measure();
 
   return {
-    setLang, showTitle, hideTitle, showChat, showNightCard, hud, hudVisible: b => { show(hudEl, b); show(deckWrap, b); measure(); }, setOrders, setHint, tray, setCupInfo, pickLevel, pullMeter, packMeter,
+    closeTop, lost, closeChat() { modals.querySelector('[data-m="chat"]')?.remove(); }, setLang, showTitle, hideTitle, showChat, showNightCard, hud, hudVisible: b => { show(hudEl, b); show(deckWrap, b); measure(); }, setOrders, setHint, tray, setCupInfo, pickLevel, pullMeter, packMeter,
     bubble, moveBubble, clearBubble, clearBubbles() { for (const id of [...bub.keys()]) clearBubble(id); }, subtitle, toast, choice, live: setLive, showSummary, showEnding, showEndings, pause, splash, blackout, rain, laugh, floatText
   };
 }

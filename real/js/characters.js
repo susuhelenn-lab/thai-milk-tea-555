@@ -3,7 +3,7 @@
 import { T, K, initKit, makeSkeleton, ik, clamp, lerp, ss } from './characters-kit.js';
 import { MORPHS, FACE, decal, headMaterial } from './characters-face.js';
 import { spec, buildModel, buildItem, buildPasser, single, VARIANTS, TYPE_IDS } from './characters-models.js';
-import { initPeople, load as loadPerson, ready as personReady, Person } from './people.js';
+import { initPeople, trim, load as loadPerson, ready as personReady, Person } from './people.js';
 import { initProps, props } from './people-props.js';
 import { KEYS, CKEYS, ANIMS, CAT, LIE, STAND, LOOPS, rest, idle, mood as moodPose, walk } from './characters-anim.js';
 
@@ -61,7 +61,7 @@ export function createCharacters(world, opts = {}) {
       this.ex = new Float32Array(MORPHS.length + 2); this.gx = this.gy = this.sx = this.sy = 0; this.sacT = 0; this.gaze = new V3(); this.cL = this.cR = .35; this.iR = .35;
       this.jig = (m.jig || []).map(([n, gain]) => ({ b: bones[n], gain, x: 0, z: 0, u: 0, w: 0 })); this.hp = new V3(); this.first = true; this.alive = true; this.ready = false;
       if (m.isCat) CAT.base(this.p, this, 0); else rest(this.p, this); for (const k of this.K) { this.x[k] = this.p[k] || 0; this.v[k] = 0; }
-      scene.add(g); chars.push(this); this.pose(0); if (person) loadPerson(person).then(d => this.wear(d), () => {}); else request(type, variant, e => this.attach(e), true);
+      scene.add(g); chars.push(this); this.pose(0); if (person) { const go = () => { if (this.alive) loadPerson(person).then(d => this.wear(d), () => setTimeout(go, 4000)); }; go(); } else request(type, variant, e => this.attach(e), true);
     }
     attach(e) {
       if (!this.alive) return; const m = this.model, gh = m.ghost, g = this.group, mk = (geo, mat) => { const s = new T.SkinnedMesh(geo, mat); s.bind(this.skeleton, new T.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; g.add(s); return s; };
@@ -211,6 +211,7 @@ export function createCharacters(world, opts = {}) {
   request('cat', 0);
   // people are fetched when a stage is going to need them, one at a time, so a visitor who only looks at the title downloads little
   const asked = new Set(), line = []; let walking = false;
+  function tidy(types) { const keep = new Set(['bank', ...types.flatMap(t => WHO[t] || [])]); trim(keep); for (const n of asked) if (!personReady(n)) asked.delete(n); }
   function want(types) { for (const t of types) for (const n of WHO[t] || []) if (!asked.has(n)) { asked.add(n); line.push(n); } if (!walking) fetchNext(); }
   async function fetchNext() { walking = true; while (line.length) { const n = line.shift(); try { const d = await loadPerson(n); for (const m of d.mats) for (const t of [m.map, m.normalMap]) if (t) { world.renderer.initTexture(t); await new Promise(r => setTimeout(r, 30)); } } catch { asked.delete(n); } } walking = false; }
 
@@ -237,5 +238,5 @@ export function createCharacters(world, opts = {}) {
     let n = 0; for (const c of chars) { if (!c.ready || n > 44) continue; const g = c.group, s = g.scale.x, put = (x, z, w, l, y = .011) => { const a = g.rotation.y; v1.set(g.position.x + x * Math.cos(a) + z * Math.sin(a), g.position.y + y, g.position.z - x * Math.sin(a) + z * Math.cos(a)); blobs.setMatrixAt(n++, dm.compose(v1, q1.setFromAxisAngle(v2.set(0, 1, 0), a), v2.set(w, 1, l))); }; if (c.isCat) put(0, -.04, .34, .46, .004); else if (c.lieT) put(0, 0, .9, 1.6); else { const k = 1 - clamp(c.jy * 2, 0, .7); put(0, .02, .78 * s * k * (c.model.puffy ? 1.3 : 1), .62 * s * k); } } blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     crowd.update(dt, now);
   }
-  return { spawn, want, bank, cat, crowd, update, types: TYPE_IDS, variants: VARIANTS, all: chars, get pending() { return waiting.size; }, clear() { for (const c of [...chars]) if (c !== bank && c !== cat) c.remove(); } };
+  return { spawn, want, tidy, bank, cat, crowd, update, types: TYPE_IDS, variants: VARIANTS, all: chars, get pending() { return waiting.size; }, clear() { for (const c of [...chars]) if (c !== bank && c !== cat) c.remove(); } };
 }

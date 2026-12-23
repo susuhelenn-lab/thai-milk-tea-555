@@ -1,4 +1,5 @@
 // Ride chapter: pillion passenger or food courier through a gridlocked evening.
+import { calm as isCalm, prefs, buzz } from './prefs.js';
 import { createRideScene, LANE, COLS, CHUNK, XING } from './ride-scene.js';
 import { T, HOW, NAV, BRO, CROSS, SOUL, GOOD, DUCKOK, BONK, NEAR, CHAT, TIPS, HIT, SHOO, SHORT, ORDERS, STOP, END, pick } from './ride-text.js';
 
@@ -34,7 +35,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
   try { document.fonts?.load('700 40px Mitr', 'ปาดไว 55'); } catch { /* optional */ }
   const tr = l => l == null ? '' : typeof l === 'string' ? l : l[lang] ?? l.zh;
   const sfx = n => { try { audio?.sfx?.(n); } catch { /* optional */ } };
-  const api = { active: false, start, update, render, resize, stop, setPaused, setLang, get debug() { return S; } };
+  const api = { active: false, start, update, render, resize, stop, setPaused, setLang, get debug() { return S; }, get still() { return !!S?.paused; }, get idle() { return S?.mode === 'howto'; }, back() { if (S) setPaused(!S.paused); } };
 
   /* ---------- route ---------- */
   const lx = i => (i - 1) * LANE;
@@ -127,7 +128,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
 
   /* ---------- lifecycle ---------- */
   function start({ role = 'passenger', story = false, text = null, look = '', onDone } = {}) {
-    if (S) stop(); lang = getLang?.() || lang; calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (S) stop(); lang = getLang?.() || lang; calm = isCalm();
     S = { role, story, text: text || {}, onDone, mode: 'howto', t: 0, time: 0, dist: 0, v: 0, x: 0, vx: 0, roll: 0, ts: 1, slow: 0, steer: 0, keys: {}, ptr: null, duckT: 0, duck: 0, money: 0, soul: 100, tea: 100, ice: 100, combo: 0, best: 0, miss: 0, near: 0, hz: [], live: [], yaw: 0, shake: 0, hop: 0, pitch: 0, nav: 0, navT: 7, stars: [], order: null, stopI: 0, talk: 0, sayT: 0, hintT: 0, seen: {}, kick: 0, poseT: 9, hornCd: 0, scrapeT: 0, farT: 2, drops: 0, chatI: 0, phoneT: 0, boost: 0, meT: 0, vq: [] };
     S.snd = roadSound(audio); S.W = createRideScene(THREE, role); if (look === 'ghost') haunt(S.W.scene); S.route = makeRoute(role); S.W.setCross(S.route.X.map(c => Math.round((c - XING) / CHUNK))); S.hz = S.route.H.sort((a, b) => a.s - b.s);
     if (role === 'driver') S.order = S.route.stops[0]; buildUI(); bind(true); api.active = true; resize(); S.x = lx(1); try { audio?.music?.('ride'); } catch { /* optional */ }
@@ -229,7 +230,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
   }
   function spill(n) { S.tea = Math.max(0, S.tea - n); S.swing = 1; lens('teas', .9); S.W.burst(S.x, 1, -S.dist - 1, ['#F26B1D', '#ffb46b'], 8, 4); }
   function slowmo(sec) { S.slow = Math.max(S.slow, sec); }
-  function loseSoul(n, text) { S.combo = 0; S.miss++; S.soul = Math.max(4, S.soul - n); S.shake = 1; S.snd.soul(); sfx('fail'); pop(text, 'bad', 50, 36); pop(pick(SOUL), 'soul', 50, 56); const g = el('ghost', GHOST, S.ui.root); g.addEventListener('animationend', e => { if (e.target === g) g.remove(); }); }
+  function loseSoul(n, text) { S.combo = 0; S.miss++; S.soul = Math.max(4, S.soul - n * (prefs.easy ? .5 : 1)); buzz(60); S.shake = 1; S.snd.soul(); sfx('fail'); pop(text, 'bad', 50, 36); pop(pick(SOUL), 'soul', 50, 56); const g = el('ghost', GHOST, S.ui.root); g.addEventListener('animationend', e => { if (e.target === g) g.remove(); }); }
   function winSoul(text) { S.combo++; S.best = Math.max(S.best, S.combo); S.soul = Math.min(100, S.soul + 3); S.money += 2 + (S.combo > 5); S.snd.whoosh(); if (S.combo % 5 === 0) sfx('combo'); else sfx('click'); pop(text, 'good', 50, 44); }
 
   /* ---------- passenger prompts ---------- */

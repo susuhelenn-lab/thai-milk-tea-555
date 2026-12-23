@@ -1,4 +1,5 @@
 // The gridlocked Bangkok night around the ride: wet road, shophouses, viaduct, traffic, hazards, both first-person rigs.
+import { prefs } from './prefs.js';
 import { createArt, X, S } from './ride-art.js';
 export const LANE = 4.2, COLS = [-6.3, -2.1, 2.1, 6.3], CHUNK = 48, XING = 18; // a crossroads sits 18 m into its block
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -45,10 +46,11 @@ export function createRideScene(THREE, role) {
   const roadM = wetMat({ map: roadTex }, 0);
   const road = mesh(M().add(quad(17, 1008), X('#ffffff', .7, 0, 0, .5), { uv: [0, 0, 1, 1] }).build(), roadM); road.rotation.x = -PI / 2; road.position.z = -440; scene.add(only(road));
   const mirrorCam = new THREE.PerspectiveCamera(), rt = A.keep(new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter })); RU.tR.value = rt.texture;
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), rm = new THREE.Matrix4(), sz = new THREE.Vector2(); let inner = false, shots = [];
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), rm = new THREE.Matrix4(), sz = new THREE.Vector2(); let inner = false, odd = true, shots = [];
   scene.onBeforeRender = (r, _, cam, target) => {
     if (inner || cam !== camera) return; inner = true; const ac = r.autoClear; r.autoClear = true; for (const f of shots) f(r); shots = [];
-    camera.updateMatrixWorld(); r.getDrawingBufferSize(sz); const k = sz.y > 1100 ? .34 : .5, w = Math.max(8, sz.x * k | 0), h = Math.max(8, sz.y * k | 0); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+    const low = prefs.quality === 'low'; if (low && (odd = !odd)) { r.autoClear = ac; inner = false; return; } // reflections at half rate on slow phones
+    camera.updateMatrixWorld(); r.getDrawingBufferSize(sz); const k = low ? .3 : sz.y > 1100 ? .34 : .5, w = Math.max(8, sz.x * k | 0), h = Math.max(8, sz.y * k | 0); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     v1.setFromMatrixPosition(camera.matrixWorld); rm.extractRotation(camera.matrixWorld); v2.set(0, 0, -1).applyMatrix4(rm).add(v1); mirrorCam.position.set(v1.x, -v1.y, v1.z); mirrorCam.up.set(0, 1, 0).applyMatrix4(rm); mirrorCam.up.y *= -1; mirrorCam.up.negate(); v2.y *= -1; mirrorCam.lookAt(v2); mirrorCam.near = .3; mirrorCam.far = camera.far; mirrorCam.updateMatrixWorld(); mirrorCam.projectionMatrix.copy(camera.projectionMatrix); mirrorCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     RU.mR.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mirrorCam.projectionMatrix).multiply(rm.copy(mirrorCam.matrixWorld).invert());
     lod(true); const fc = chunks.filter(c => c.visible && c.position.z < camera.matrixWorld.elements[14] - 60); fc.forEach(c => { c.visible = false; }); r.setRenderTarget(rt); r.render(scene, mirrorCam); r.setRenderTarget(target); lod(false); fc.forEach(c => { c.visible = true; }); r.autoClear = ac; inner = false;

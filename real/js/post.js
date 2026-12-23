@@ -1,5 +1,6 @@
 // Film look shared by the stall and the rides: HDR scene -> soft bloom -> ACES, grade, vignette, grain.
 import * as THREE from 'three';
+import { calm, prefs } from './prefs.js';
 
 const VERT = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 const pass = (frag, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'varying vec2 vUv;' + frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
@@ -10,7 +11,7 @@ export function createPost(renderer) {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const quad = new THREE.Mesh(geo); quad.frustumCulled = false; scene.add(quad);
   const LEVELS = 5, size = new THREE.Vector2(), opt = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  let main = null, mips = [], samples = -1, on = hdr, failed = false;
+  let main = null, mips = [], samples = -1, levels = LEVELS, on = hdr, failed = false;
 
   const down = pass(`uniform sampler2D t;uniform vec2 px;uniform float first;
     vec3 s(vec2 o){vec3 c=min(texture2D(t,vUv+o*px).rgb,vec3(40.));return first>.5?c/(1.+max(c.r,max(c.g,c.b))*.12):c;}
@@ -30,14 +31,13 @@ export function createPost(renderer) {
       c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));
       c+=(h(vUv*res+fract(time)*91.7)-.5)*grain*(1.-.6*l);gl_FragColor=vec4(c,1.);}`,
     { t: { value: null }, b: { value: null }, bloom: { value: .5 }, expo: { value: 1 }, time: { value: 0 }, grain: { value: .035 }, vig: { value: .55 }, sat: { value: .96 }, lift: { value: new THREE.Vector3(.006, .008, .014) }, tint: { value: new THREE.Vector3(.93, .98, 1.08) }, res: { value: new THREE.Vector2(1, 1) } });
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   function fit() {
-    renderer.getDrawingBufferSize(size); const w = Math.max(2, size.x), h = Math.max(2, size.y), want = renderer.getPixelRatio() >= 1 ? 4 : 0;
-    if (main && main.width === w && main.height === h && samples === want) return;
-    free(); samples = want;
+    renderer.getDrawingBufferSize(size); const w = Math.max(2, size.x), h = Math.max(2, size.y), low = prefs.quality === 'low', want = !low && renderer.getPixelRatio() >= 1 ? 4 : 0, lv = low ? 3 : LEVELS;
+    if (main && main.width === w && main.height === h && samples === want && levels === lv) return;
+    free(); samples = want; levels = lv;
     main = new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true, samples: want });
-    for (let i = 0, x = w >> 1, y = h >> 1; i < LEVELS && x > 4 && y > 4; i++, x >>= 1, y >>= 1) mips.push(new THREE.WebGLRenderTarget(x, y, opt));
+    for (let i = 0, x = w >> 1, y = h >> 1; i < lv && x > 4 && y > 4; i++, x >>= 1, y >>= 1) mips.push(new THREE.WebGLRenderTarget(x, y, opt));
   }
   function free() { main?.dispose(); mips.forEach(m => m.dispose()); main = null; mips = []; }
   function draw(mat, to) { quad.material = mat; renderer.setRenderTarget(to); renderer.render(scene, cam); }
@@ -52,7 +52,7 @@ export function createPost(renderer) {
       const ac = renderer.autoClear, sm = renderer.shadowMap.enabled; renderer.autoClear = false; renderer.shadowMap.enabled = false;
       let src = main; mips.forEach((m, i) => { down.uniforms.t.value = src.texture; down.uniforms.px.value.set(1 / src.width, 1 / src.height); down.uniforms.first.value = i ? 0 : 1; draw(down, m); src = m; });
       for (let i = mips.length - 1; i > 0; i--) { up.uniforms.t.value = mips[i].texture; up.uniforms.px.value.set(1 / mips[i].width, 1 / mips[i].height); up.uniforms.k.value = .9; draw(up, mips[i - 1]); }
-      const u = out.uniforms; u.t.value = main.texture; u.b.value = mips[0].texture; u.res.value.set(main.width, main.height); u.time.value = calm ? 0 : time; draw(out, null);
+      const u = out.uniforms; u.t.value = main.texture; u.b.value = mips[0].texture; u.res.value.set(main.width, main.height); u.time.value = calm() ? 0 : time; draw(out, null);
       renderer.autoClear = ac; renderer.shadowMap.enabled = sm;
     },
     dispose: free

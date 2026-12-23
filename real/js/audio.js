@@ -2,6 +2,7 @@
 // Nothing is faked with a synthesiser: a clip that is missing or not loaded yet is simply silent.
 // Safe to call in any order, before unlock(), or where AudioContext does not exist.
 
+import { prefs, onPref } from './prefs.js';
 const BASE = './audio/';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
@@ -33,8 +34,9 @@ export function createAudio() {
   function build() {
     ctx = new AC({ latencyHint: 'interactive' });
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .2; lim.connect(ctx.destination);
-    master = gain(muted ? 0 : .9, lim); duck = gain(1, master); musicBus = gain(MUSIC, duck);
-    loopBus = gain(1, duck); sfxBus = gain(1, master); voiceBus = gain(VOICE, master);
+    master = gain(muted ? 0 : .9, lim); duck = gain(1, master); musicBus = gain(MUSIC * prefs.music, duck);
+    loopBus = gain(prefs.fx, duck); sfxBus = gain(prefs.fx, master); voiceBus = gain(VOICE * prefs.voice, master);
+    onPref((k, v) => { const set = (n, x) => n.gain.setTargetAtTime(x, ctx.currentTime, .03); if (k === 'music') set(musicBus, MUSIC * v); else if (k === 'voice') set(voiceBus, VOICE * v); else if (k === 'fx') { set(sfxBus, v); set(loopBus, v); } });
     muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 1900; muffle.connect(gain(1.25, voiceBus)); // inside the elephant suit
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const n = noiseBuf.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     document.addEventListener('visibilitychange', safe(() => { (document.hidden ? ctx.suspend() : ctx.resume())?.catch?.(() => {}); }));
