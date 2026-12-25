@@ -250,15 +250,31 @@ export function createArt(THREE) {
   function ghostly(m, tint, glow, i) { // the same skin, seen by moonlight; shares the program of the living
     const c = keep(m.clone()); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (i !== 2) { c.color.multiply(col.set(tint)); c.emissive.set(glow); c.emissiveIntensity = .22; } return c;
   }
+  /** helmet webbing measured on the wearer: in front of the ears, along the jaw, snug under the chin */
+  function chinStrap(q, g) {
+    g.updateWorldMatrix(true, false); g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(q.mesh.matrixWorld), P = q.mesh.geometry.attributes.position, ix = q.mesh.geometry.index, skin = new Set(), V = [], v = new THREE.Vector3(), top = q.group.position.y + (q.J.head[1] + .075) * q.group.scale.x;
+    const G = q.mesh.geometry.groups.filter(a => a.materialIndex === 1); for (const a of G) for (let i = a.start; i < a.start + a.count; i++) skin.add(ix ? ix.getX(i) : i);
+    for (let i = 0; i < P.count; i++) { if (G.length && !skin.has(i)) continue; q.mesh.getVertexPosition(i, v).applyMatrix4(inv); if (v.y > top - .2 && v.y < top + .1 && Math.abs(v.x) < .12) V.push(v.clone()); }
+    // chin: lowest skin near the middle that still belongs to the front of the face
+    let zf = -1, chin = null; for (const p of V) if (Math.abs(p.x) < .012 && p.y < top - .06 && p.y > top - .15) zf = Math.max(zf, p.z); for (const p of V) if (Math.abs(p.x) < .012 && p.z > zf - .03 && p.y < top - .05 && p.y > top - .16 && (!chin || p.y < chin.y)) chin = p; if (!chin) return new THREE.Group();
+    const A = new THREE.Vector3(0, top + .01, STRAP.ear), C = new THREE.Vector3(0, chin.y, chin.z + STRAP.chin), dn = C.clone().sub(A).normalize(), W = new THREE.Vector3(1, 0, 0).cross(dn).normalize(), o = A.clone().addScaledVector(dn, .04), N = 48, R = new Array(N + 1).fill(0), pts = [];
+    for (const p of V) { const d = p.clone().sub(o); if (Math.abs(d.dot(W)) < .007) pts.push([d.x, d.dot(dn)]); }
+    const lo = C.clone().sub(o).dot(dn), sup = a => { const s = Math.sin(a), c = Math.cos(a); let m = 0; for (const [x, y] of pts) if (y < lo + .012) m = Math.max(m, x * s + y * c); return m; }; // support function: a taut band is the hull of what it wraps
+    const at = (a, off) => { const e = .02, h = (sup(a) + sup(-a)) / 2, dh = ((sup(a + e) + sup(-a - e)) - (sup(a - e) + sup(-a + e))) / 4 / e, s = Math.sin(a), c = Math.cos(a); return [s * (h + off) + c * dh, c * (h + off) - s * dh]; };
+    const L = []; for (let i = 0; i <= 72; i++) L.push(at((i / 72 - .5) * 3.6, .0022)); for (let n = 0; n < 3; n++) for (let i = 1; i < 72; i++) L[i] = [(L[i - 1][0] + L[i][0] * 2 + L[i + 1][0]) / 4, (L[i - 1][1] + L[i][1] * 2 + L[i + 1][1]) / 4];
+    const band = (m, u0, u1, hw, ht, c, n = 60) => m.grid(n, 10, (u, w) => { const t = (u0 + (u1 - u0) * u) * 72, i = Math.min(71, Math.floor(t)), k = t - i, x = L[i][0] + (L[i + 1][0] - L[i][0]) * k, y = L[i][1] + (L[i + 1][1] - L[i][1]) * k, j0 = L[Math.max(0, i - 1)], j1 = L[Math.min(72, i + 2)], tx = j1[0] - j0[0], ty = j1[1] - j0[1], l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l, sg = nx * x + ny * y > 0 ? 1 : -1, a = w * PI * 2, sq = z => Math.sign(z) * Math.abs(z) ** .5, pw = sq(Math.cos(a)) * hw, pt = sq(Math.sin(a)) * ht * sg, X0 = x + nx * pt, Y0 = y + ny * pt; return [o.x + X0, o.y + dn.y * Y0 + W.y * pw, o.z + dn.z * Y0 + W.z * pw]; }, c, { flip: false });
+    const m = M(); band(m, 0, 1, .0078, .0016, X('#15161a', .85, 0, 0, .6)); band(m, .60, .665, .0105, .0042, X('#2b2d33', .35, 0, 0, .8), 6); band(m, .615, .65, .006, .0052, X('#c23a24', .4, 0, 0, .8), 4); return mesh(m.build());
+  }
+  const STRAP = { ear: .03, chin: -.022 };
   /** group with a swappable face and one free arm (pivot at the shoulder, hanging along -y) */
   function person({ skin = '#b57f5b', face = 'smile', extra, armProp, scale = 1, hair = '#0d0b0c', style, shirt = '#5b6a78', sleeve = .5, n = 12, real, bald, tint, glow = '#1d4f4c', ...o } = {}) {
-    const g = new THREE.Group(), b = M(); human(b, { skin, shirt, hair, sleeve, n, arms: [0], hd: false, ...o }); extra?.(b); g.add(mesh(b.build()));
+    const g = new THREE.Group(), b = M(); human(b, { skin, shirt, hair, sleeve, n, arms: [0], hd: false, ...o }); b.fitted = !!real; extra?.(b); g.add(mesh(b.build()));
     const hm = M(); head(hm, skin, { n: 34, hair, style }); const f = mesh(hm.build(), faceMat(face)); f.position.set(0, 1.6 + (o.sit ? -.36 : 0), .012); g.add(f);
     const a = M(); limb(a, 1, [0, 0, 0], [[.04, -.258, -.03], [.03, -.475, .085]], { C: X(shirt, .86, 0, 0, .55), K: X(skin, .55, 0, 0, .14), sleeve, n }); armProp?.(a); const arm = mesh(a.build()); arm.position.set(.154, 1.345 + (o.sit ? -.36 : 0), -.004); g.add(arm);
     const sh = shade(.95, .8); g.add(sh); g.scale.setScalar(scale); g.userData = { face: f, arm, shade: sh, setFace(n) { f.material = faceMat(n); } };
     if (real) loadPerson(real).then(d => { // a real head on the costumed body
       const q = new Person(d), hide = new THREE.MeshBasicMaterial({ visible: false }), hair = bald && d.mats.length > 2; q.mesh.material = d.mats.map((m, i) => i === 0 || (hair && i === 2) ? hide : tint ? ghostly(lit(m, .62), tint, glow, i) : lit(m, .62)); q.mesh.castShadow = false;
-      const K = bald ? .97 : 1.04, y = 1.605 + (o.sit ? -.36 : 0); q.group.scale.setScalar(K); q.group.position.set(0, y - (q.J.head[1] + .075) * K, -q.J.head[2] * K + .0); f.visible = false; g.add(q.group);
+      const K = bald ? .97 : 1.04, y = 1.605 + (o.sit ? -.36 : 0); q.group.scale.setScalar(K); q.group.position.set(0, y - (q.J.head[1] + .075) * K, -q.J.head[2] * K + .0); f.visible = false; g.add(q.group); if (b.strapped) g.add(g.userData.strap = chinStrap(q, g));
       const F = { smile: { smile: .7, cheek: .35 }, grin: { smile: 1.1, cheek: .7, browUp: .35, upper: .3 }, grump: { browDown: .8, frown: .6, press: .3 }, cool: { smile: .25, browDown: .25 }, sleepy: { blink: .55, smile: .3, browIn: .3 }, shock: { wide: .9, browUp: .8, jaw: .35 } };
       g.userData.setFace = n => { q.w.fill(0); const e = F[n] || F.smile; for (const k in e) q.w[q.k[k]] = e[k]; }; g.userData.setFace(g.userData.faceName || face); g.userData.real = q;
     }, () => {}); const old = g.userData.setFace; g.userData.setFace = n => { g.userData.faceName = n; old(n); };
@@ -271,8 +287,10 @@ export function createArt(THREE) {
     m.tube([...Array(15)].map((_, i) => { const a = (-.34 + i / 14 * .68) * PI; return [p[0] + Math.sin(a) * .131 * k * Math.cos(.6), p[1] + .022 + .142 * k * Math.sin(.6), p[2] - .006 + Math.cos(a) * .141 * k * Math.cos(.6), .006 * k]; }), S.black, { n: 6, seg: 1 });
     m.grid(28, 1, (u, w) => { const az = (u - .5) * PI * 2, el = -.6 - w * .07, cz = Math.cos(az), r = 1.012 * k; return [p[0] + Math.sin(az) * Math.cos(el) * .128 * r, p[1] + .022 + Math.sin(el) * .142 * r, p[2] - .006 + cz * Math.cos(el) * (cz > 0 ? .138 : .15) * r]; }, (i) => Math.abs(i / 28 - .5) * 2 < .34 ? null : S.black, { wrap: true, flip: false });
     m.tube([...Array(9)].map((_, i) => { const e = -.55 + i / 8 * 2.1; return [p[0], p[1] + .022 + Math.sin(e) * .1425 * k, p[2] - .006 - Math.cos(e) * .1505 * k, .005, .0016]; }), X('#1a1712', .5, 0, 0, .8), { n: 4, seg: 2, ref: [1, 0, 0] });
+    for (const e of [10 / 28, 19 / 28]) { const rim = f => m.grid(12, 1, (u, w) => H(0, 1.004 - w * .08)(e, u * 10 / 18), S.black, { flip: f }); rim(false); rim(true); m.tube([...Array(9)].map((_, i) => [...H(0, .985)(e, i / 8 * 10 / 18), .0062 * k]), S.black, { n: 6, seg: 1 }); }
     if (visor) m.grid(14, 5, (u, w) => { const a = (-.36 + u * .72) * PI, el = .62 + w * .62; return [p[0] + Math.sin(a) * .142 * k * Math.cos(el), p[1] + .03 + .156 * k * Math.sin(el), p[2] + Math.cos(a) * .158 * k * Math.cos(el)]; }, X('#101418', .08, 0, 0, .25), { flip: false });
-    for (const s of [-1, 1]) m.add(cyl(.018, .018, .012, 10), S.black, { p: [p[0] + s * .128 * k, p[1] + .03, p[2] + .02], r: [0, 0, PI / 2] }).tube([[p[0] + s * .1 * k, p[1] - .05, p[2] + .01, .007, .003], [p[0] + s * .075, p[1] - .1, p[2] + .045, .007, .003], [p[0], p[1] - .132, p[2] + .07, .007, .003]], S.black, { n: 5, seg: 2 });
+    for (const s of [-1, 1]) m.add(cyl(.018, .018, .012, 10), S.black, { p: [p[0] + s * .128 * k, p[1] + .03, p[2] + .02], r: [0, 0, PI / 2] });
+    if (m.fitted) m.strapped = true; else for (const s of [-1, 1]) m.tube([[p[0] + s * .1 * k, p[1] - .05, p[2] + .01, .007, .003], [p[0] + s * .075, p[1] - .1, p[2] + .045, .007, .003], [p[0], p[1] - .132, p[2] + .07, .007, .003]], S.black, { n: 5, seg: 2 });
     return m;
   }
 
