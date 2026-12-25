@@ -7,6 +7,7 @@ import { createRide } from './ride.js';
 import { createPost } from './post.js';
 import { store, prefs, buzz, onPref } from './prefs.js';
 import { STAGES, FREE, createStages, label, met, lineInfo, isLast } from './stages.js';
+import { lucky, TEXT as LUCK } from './lucky.js';
 import { CUSTOMERS as SIDE, ENDINGS as SIDE_END } from './lines.js';
 
 const D = { ...DATA, CUSTOMERS: { ...DATA.CUSTOMERS, ...SIDE }, ENDINGS: [...DATA.ENDINGS, ...SIDE_END], HELP: [...DATA.HELP,
@@ -82,6 +83,7 @@ function goMap(i) {
 }
 const folkOf = S => !S || S.ride ? [] : [...(S.folk || pool(S.night)), S.boss, ...(S.finale?.cast || []).map(c => c[0])].filter(Boolean);
 function playStage(i) {
+  cleanup(); // nobody from the last stage may still be standing there
   const S = STAGES[i], past = stages.story(i);
   G = { night: 0, t: 0, heart: 100, rating: 5, combo: 0, best: 0, bankT: 0, bankCall: 0, slipper: 0, catT: 0, laughT: 0, fives: [], customers: [], extras: [], cup: null, active: null, taught: { first: i !== 1 && stages.done(1) }, ...past, base: { ...past }, nightMoney: 0, stage: S, si: i };
   audio.want([S.line, ...(S.ride ? ['ride', 'moto'] : ['bank', ...folkOf(S), ...(i === 7 ? ['grandma'] : [])])].filter(Boolean));
@@ -131,6 +133,7 @@ function setPause(b) {
 }
 
 /* ---------- helpers ---------- */
+const tall = innerHeight > innerWidth * 1.3 ? .075 : 0; // upright phones: lift the view so the order slip clears the guest's face
 function look(y, p) { tYaw = y; tPitch = p; }
 function aim(v, force) {
   const s = project(v);
@@ -157,11 +160,12 @@ function say(who, line, sec = 3.2, voice = who) {
   ui.subtitle(tag, text, sec);
   if (who === 'bank') chars.bank.talk(sec * .7);
 }
+const chest = c => { const v = c.char.headPos(); v.y -= .3; return v; };
 const above = c => { const v = c.char.headPos(); v.y += .34; return v; };
 function bubble(c, line, sec = 3.5, ordering) {
   const d = ordering ? audio.order?.(c.type, c.order.drink) || 0 : 0; if (!d) sec = Math.max(sec, speak(line, c.type, 1) + .5);
   const s = project(above(c)); c.bubbleT = sec;
-  ui.bubble('c' + c.id, tr(line).replace('{drink}', c.order ? tr(D.DRINKS[c.order.drink].name) : ''), s.x, s.y, sec);
+  ui.bubble('c' + c.id, tr(line).replace('{drink}', c.order ? tr(D.DRINKS[c.order.drink].name) : ''), s.x, s.y, sec, project(chest(c)).y);
   c.char.talk(Math.min(3, sec * .6)); return sec;
 }
 function heart(d) { G.heart = clamp(G.heart + d, 0, 100); }
@@ -230,10 +234,10 @@ function refreshOrders() {
 function leave(c, mood) {
   c.state = 'gone'; c.slot = -1; c.char.setMood(mood);
   const i = G.customers.indexOf(c); if (i >= 0) G.customers.splice(i, 1);
-  G.extras.push(c.char);
+  G.extras.push(c.char); (G.going ||= []).push(c);
   const ex = c.char, g = G;
-  setTimeout(() => { if (G !== g || !g.extras.includes(ex)) return; ex.moveTo(new THREE.Vector3(rand(0, 1) < .5 ? -7 : 7, 0, -6), 2.8, () => { const k = g.extras.indexOf(ex); if (k >= 0) { g.extras.splice(k, 1); ex.remove(); } }); }, mood === 'angry' ? 500 : 1100);
-  if (G.active === c) G.active = G.customers.find(x => x.state === 'ordered') || null;
+  setTimeout(() => { if (G !== g || !g.extras.includes(ex)) return; ex.moveTo(new THREE.Vector3(rand(0, 1) < .5 ? -7 : 7, 0, -6), 2.8, () => { const k = g.extras.indexOf(ex); if (k >= 0) { g.extras.splice(k, 1); ex.remove(); } }); }, mood === 'angry' ? 500 : 1900);
+  if (G.active === c) { G.active = G.customers.find(x => x.state === 'ordered') || null; if (tall && G.active) setTimeout(() => { if (G === g && G.active) aim(G.active.char.headPos()); }, 900); } // upright phones: turn to whoever is next
   arrange(); refreshOrders();
 }
 function check(o, k) {
@@ -254,14 +258,13 @@ function serve(c) {
   const other = bad.length && G.customers.find(x => x !== c && x.state === 'ordered' && !check(x.order, G.cup).length);
   if (other) return serve(other);
   audio.sfx('serve'); G.served++; G.nightServed++;
-  const perfect = G.cup.perfect; setCup(null);
+  const { perfect, pack, topping } = G.cup, g = G, hex = D.DRINKS[c.order.drink].color; if (c === G.boss && G.bossDone) c.char.setDrink?.(null); world.giveCup(() => c.char.handPos(), () => { if (G !== g || !c.char.group.parent || (bad.length && c.state !== 'gone')) return; c.char.setDrink?.(hex, pack, topping); if (!bad.length) c.char.play(pickOne(['jump', 'dance', 'sip', 'sip'])); }); setCup(null); c.char.play('take');
   if (!bad.length) {
     buzz(18); G.right++; G.sRight++; G.combo++; G.best = Math.max(G.best, G.combo); G.sBest = Math.max(G.sBest, G.combo);
-    const tip = Math.round(clamp(c.patience / c.max, 0, 1) * 14) + (perfect ? 6 : 0) + Math.min(G.combo, 8) * 2;
-    money(price + tip, v); heart(4); rate(.04); world.burst('money', v); world.burst('heart', v);
-    c.char.setDrink?.(D.DRINKS[c.order.drink].color);
-    audio.sfx(G.combo > 2 ? 'combo' : 'perfect'); c.char.play(pickOne(['jump', 'dance', 'sip']));
-    bubble(c, pickOne(C.happy), 2.6); if (G.combo > 2) ui.toast(tr(D.UI.combo) + ' ×' + G.combo, 'good');
+    const luck = lucky(c.order, D.DRINKS), tip = (Math.round(clamp(c.patience / c.max, 0, 1) * 14) + (perfect ? 6 : 0) + Math.min(G.combo, 8) * 2) * (luck ? 2 : 1);
+    const mv = above(c); mv.x += .42; money(price + tip, mv); heart(4); rate(.04); world.burst('money', v); world.burst('heart', v);
+    audio.sfx(G.combo > 2 ? 'combo' : 'perfect');
+    bubble(c, pickOne(C.happy), 2.6); if (luck) { ui.toast(tr(LUCK.hit) + ' +฿' + tip, 'good'); world.burst('star', v); } else if (G.combo > 2) ui.toast(tr(D.UI.combo) + ' ×' + G.combo, 'good');
     if (c === G.boss && ++G.bossDone < 3) { c.order = newOrder(); c.patience = Math.min(c.max, c.patience + 14); G.active = c; refreshOrders(); bubble(c, pickOne(C.order), 3.5, true); }
     else { if (c === G.boss) { G.boss = null; world.burst('star', v); world.shake(.3); heart(20); } leave(c, 'happy'); }
   } else {
@@ -381,11 +384,12 @@ function release() {
 }
 function startPull() { G.pull = { t: 0, p: 0, good: 0, taps: 0 }; ui.tray(null); ui.setHint(D.TUTORIAL.pull); world.highlight(null); look(0, -.1); }
 function stopPull() { if (G?.pull) { G.pull = null; world.setPull(false, 0); ui.pullMeter({ active: false }); } }
+const beside = ph => new THREE.Vector3(ph > 0 ? -.62 : .62, .98, -1.25); // next to the mug that catches the tea, not on the guest's face
 function pullTap() {
   const P = G.pull, a = Math.abs(P.phase); if (P.t - (P.last ?? -1) < .22) return;
   P.last = P.t; P.taps++;
   const centre = new THREE.Vector3(0, 1.5, -1.6);
-  if (a > .55) { P.p += .5; P.good++; audio.sfx('pull'); floatAt(centre, tr(D.UI.perfect), 'good'); world.burst('star', centre); }
+  if (a > .55) { P.p += .5; P.good++; audio.sfx('pull'); floatAt(centre, tr(D.UI.perfect), 'good'); world.burst('star', beside(P.phase)); }
   else { P.p += .25; audio.sfx('splash'); world.shake(.12); floatAt(centre, tr(D.UI.good), 'plain'); }
   if (P.p >= 1) { const k = G.cup; k.pulled = true; k.perfect = P.good === P.taps; stopPull(); audio.sfx(k.perfect ? 'perfect' : 'pull'); touch(); guide(); }
 }
@@ -548,8 +552,9 @@ function step(dt) {
   if ((uiT -= dt) <= 0) { uiT = .25; hud(); refreshOrders(); }
 }
 function bubbles(dt) {
-  const all = G.grandma ? [...G.customers, G.grandma] : G.cast?.length ? G.cast : G.customers;
-  for (const c of all) if (c.bubbleT > 0) { c.bubbleT -= dt; const s = project(above(c)); ui.moveBubble('c' + c.id, s.front ? s.x : -999, s.y); }
+  if (G.going?.length) G.going = G.going.filter(c => c.bubbleT > 0 && c.char.group.parent); // words walk off with whoever said them
+  const all = [...(G.grandma ? [...G.customers, G.grandma] : G.cast?.length ? G.cast : G.customers), ...(G.going || [])];
+  for (const c of all) if (c.bubbleT > 0) { c.bubbleT -= dt; const s = project(above(c)); ui.moveBubble('c' + c.id, s.front ? s.x : -999, s.y, project(chest(c)).y); }
 }
 let last = performance.now(), turn = 0;
 let drawn = 0, still = 0;
@@ -559,7 +564,7 @@ function frame(now) {
   const stop = phase === 'pause' || (phase === 'ride' && ride.still), busy = phase === 'play' || (phase === 'ride' && !ride.idle);
   world.busy = busy && !stop; if (stop) { if (++still > 3) { last = now; return; } } else still = 0;
   if (now - drawn < (busy ? 10 : 28)) return; drawn = now;
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; // after a slow load the first frame can be stamped earlier than "last"
   if (phase === 'ride') { if (world.pace()) ride.resize(); ride.update(dt); if (phase === 'ride') return post.render(ride.render, now / 1000); }
   tick(dt);
   post.render(drawStall, now / 1000);
@@ -572,7 +577,7 @@ function tick(dt) {
   if (turn && phase === 'play') tYaw += turn * dt * 2.2;
   const sway = phase === 'title' ? Math.sin(clock * .25) * .12 : 0, e = 1 - Math.exp(-dt * 9);
   yaw += (tYaw + sway - yaw) * e; pitch += (tPitch - pitch) * e;
-  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  camera.rotation.set(pitch + (phase === 'play' ? tall : 0), yaw, 0, 'YXZ');
   const fov = innerWidth < innerHeight ? 76 : 62; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   chars.update(dt * (phase === 'play' ? speed : 1), clock); world.update(dt, clock); camera.updateMatrixWorld();
   if (G) bubbles(dt);

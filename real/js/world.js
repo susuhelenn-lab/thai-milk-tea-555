@@ -77,7 +77,8 @@ export function createWorld(canvas) {
     highlight(id) { hi = id && stations[id] ? id : null; },
     pulse(id) { const s = stations[id]; if (s) s.press = 1; },
     setCup: c => cup.set(c),
-    setPull: (on, ph = 0) => cup.setPull(on, ph),
+    giveCup: (to, done) => cup.give(to, done),
+    setPull: (on, ph = 0) => { cup.setPull(on, ph); stations.pull.mugs.visible = !on; },
     pour(id) { const s = id && stations[id]; cup.pour(s ? (s.tap || s.look) : null, POUR[id] || '#ffffff'); },
     setNight(n) { night = Math.max(0, Math.min(NIGHT.length - 1, n | 0)); const g = night === 3; key.color.set(g ? '#e6cfa0' : '#ffb878'); warm.color.set(g ? '#4fae93' : '#ff8a5c'); cool.color.set(g ? '#7fd0d8' : '#9fc0ff'); mood(); }, // after midnight only this stall is lit; the rest of the lane glows green
     setWeather(w) { weather = w; street.rain.visible = w === 'rain'; floats.set(w); mood(); },

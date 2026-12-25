@@ -120,3 +120,27 @@
 .ride.calm .cue.on,.ride.calm .m.low,.ride.calm .now,.ride.calm .tag{animation:none}.ride.calm .ghost{animation-name:r-flash}.ride.calm .wipe{animation-name:r-flash;inset:0}.ride.calm .splat.cloth{animation-name:r-flash}
 .ride .pop.cross{font-size:27px;color:#fff;background:rgba(20,120,74,.92);padding:7px 20px;border-radius:12px;text-shadow:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 .ride .heat{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(90% 80% at 0% 70%,rgba(255,140,40,.6),rgba(255,70,10,.16) 45%,transparent 70%);animation:r-flash .9s both}.ride .heat.r{transform:scaleX(-1)}
+/* practice before the ride */
+.ride .lesson{inset:0;pointer-events:none;z-index:4}
+.ride .lesson>*{position:absolute}
+.ride .lesson .zone{top:0;bottom:0;width:50%;background:linear-gradient(90deg,rgba(255,122,51,.42),rgba(255,122,51,.06));border:3px solid rgba(255,176,128,.9);border-left:0;animation:r-zone .8s infinite alternate ease-in-out}
+.ride .lesson .zone.l{left:0}.ride .lesson .zone.r{right:0;transform:scaleX(-1)}
+.ride .lesson .zone>i{position:absolute;left:50%;top:50%;width:clamp(84px,14vw,130px);height:clamp(84px,14vw,130px);transform:translate(-50%,-50%);padding:26px;border-radius:50%;background:rgba(250,251,252,.95);color:var(--ink)}
+.ride .finger{position:absolute;width:74px;height:74px;pointer-events:none;z-index:2;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));animation:r-finger .8s infinite ease-in-out}
+.ride .lesson .zone .finger{left:50%;top:calc(50% + 22px)}
+.ride .ctl .finger{left:50%;bottom:calc(100% + 2px);margin-left:-37px;animation-name:r-point}
+@keyframes r-point{0%,100%{transform:translateY(-12px) rotate(180deg)}45%,60%{transform:rotate(180deg)}}
+.ride .ctl .rb{position:relative}
+.ride .lesson .tell{left:50%;top:calc(16% + var(--st));transform:translateX(-50%);width:min(88vw,460px);padding:16px 20px 18px;border-radius:18px;background:rgba(18,21,26,.94);border:1px solid var(--line);text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.ride .lesson .tell h2{font-size:34px;margin:6px 0 2px}.ride .lesson .tell p{font-size:18px;color:#e4e8ea}
+.ride .lesson .tell.good{background:#0f6b55}.ride .lesson .tell.good p{visibility:hidden}
+.ride .lesson small{display:flex;justify-content:center;gap:8px}.ride .lesson small i{width:26px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}.ride .lesson small i.on{background:var(--go)}.ride .lesson small i.ok{background:var(--ok)}
+.ride .lesson .skip{pointer-events:auto;right:12px;top:calc(12px + var(--st));width:auto;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(18,21,26,.9);border:1px solid var(--line);font-size:15px;z-index:3}
+.ride.learn .top,.ride.learn .meters,.ride.learn .hint,.ride.learn .say,.ride.learn .cue,.ride.learn .pops{display:none}
+.ride.learn .ctl{z-index:5}
+@keyframes r-zone{from{opacity:.65}to{opacity:1}}
+@keyframes r-finger{0%,100%{transform:translate(10px,14px)}45%,60%{transform:scale(.9)}}
+@media (max-height:480px){.ride .lesson .tell{top:calc(8px + var(--st));width:min(60vw,420px);padding:8px 16px 10px}.ride .lesson .tell h2{font-size:24px;margin:2px 0 0}.ride .lesson .tell p{font-size:15px}}
+@media (max-width:520px){.ride .lesson .tell{top:calc(72px + var(--st))}}
+.ride .ctl .finger svg{width:74px;height:74px}
+.ride.calm .lesson .zone,.ride.calm .finger{animation:none}.ride.calm .ctl .finger{transform:rotate(180deg)}

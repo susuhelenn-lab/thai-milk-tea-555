@@ -53,6 +53,7 @@ export function walk(p, c, ph, v) { // ph = stride phase
 }
 
 const A = {
+  take(p, c, t) { if (t > .75) return false; const k = ss(0, .3, t); L(p, lerp(.2, .1, k), lerp(-.3, -.12, k), lerp(.1, .44, k), 1, UP + .12, -.2, 0); p.crx += .1 * k; p.hrx += .06 * k; }, // reaches over for the cup
   wave(p, c, t) {
     if (t > 1.9) return false; const k = ss(.1, .32, t) * ss(1.9, 1.6, t), an = bump(t, 0, .2);
     p.sq -= an * .06; p.sq += bump(t, .2, .5) * .05; L(p, lerp(.2, .215 + sin(t * 9) * .03, k), lerp(-.35, .075, k), lerp(.07, .20, k), k, PI - .12, PI / 2 - .15, sin(t * 9) * .22); p.hrz -= .14 * k; p.crz -= .07 * k; p.py += abs(sin(t * 9.5)) * .015 * k; c.face2 = c.mood === 'neutral' ? null : c.face2;
@@ -64,24 +65,24 @@ const A = {
     else { const k = bump(q, 4, 5.2); p.hrx -= .3 * k; p.sq += .055 * k; p.crx -= .1 * k; if (q < 4.06 && !c.f1) { c.f1 = 1; c.emote('sweat', 1); } if (q > 4.8) c.f1 = 0; } // enormous sigh
   },
   jump(p, c, t) {
-    if (t > 1.5) return false; const q = t % .7, b = c.model.grip === 'board', air = bump(q, .16, .56);
+    if (t > 1.5) return false; const q = t % .7, b = c.model.grip === 'board' || c.held === 'drink', air = bump(q, .16, .56);
     if (t < 1.4) { p.py -= .1 * bump(q, 0, .17) + .07 * bump(q, .55, .7); p.sq -= .13 * bump(q, 0, .16); p.sq += .1 * bump(q, .14, .34); p.sq -= .16 * bump(q, .55, .7); c.jy = air * (c.type === 'kid' ? .34 : .2); p.fLy += air * .07; p.fRy += air * .07; p.fLx += air * .05; p.fRx -= air * .05; }
     const up = q > .12 && q < .6; if (!b) up ? L(p, .36, .28, .1) : L(p, .3, -.2, -.06); if (free(c)) up ? R(p, .36, .28, .1) : R(p, .3, -.2, -.06); p.hrx -= .12 * air;
   },
   stomp(p, c, t) {
-    if (t > 1.9) return false; const q = t * 2.6, i = floor(q), f = q - i, lf = i % 2, up = bump(f, 0, .62), b = c.model.grip === 'board';
+    if (t > 1.9) return false; const q = t * 2.6, i = floor(q), f = q - i, lf = i % 2, up = bump(f, 0, .62), b = c.model.grip === 'board' || c.held === 'drink';
     p[lf ? 'fLy' : 'fRy'] += up * .15; p.prz += (lf ? -1 : 1) * up * .1; p.sq += .05 * up; if (f > .62) { p.sq -= .1; p.py -= .03; if (c.stI !== i) { c.stI = i; c.kick('hrx', 3); c.puffFeet(); } }
     const y = f > .5 ? -.28 : -.06; if (!b) L(p, .29, y, .19); else { p.Ly -= y * .2; p.Ry -= y * .2; } if (free(c)) R(p, .29, y, .19); p.crx += .1; p.hrz += sin(t * 24) * .05; p.hry += sin(t * 16) * .14;
   },
   sip(p, c, t) {
     if (!c.held) c.setHeld('drink'); if (t > 3) return false;
-    const k = ss(0, .35, t) * ss(2.15, 1.85, t), ah = ss(2, 2.2, t) * ss(3, 2.75, t); L(p, lerp(.2, -.0, k), lerp(-.14, .055, k), lerp(.28, .335, k), 1, UP + .1 - .25 * k, 0, 0); p.hrx += .1 * k - .2 * ah; p.sq -= .02 * k; p.hs += sin(t * 15) * .012 * k;
+    const k = ss(0, .35, t) * ss(2.15, 1.85, t), ah = ss(2, 2.2, t) * ss(3, 2.75, t); L(p, lerp(.2, -.018, k), lerp(-.14, .002, k), lerp(.28, .30, k), 1, UP + .1 - .25 * k, 0, 0); p.hrx += .1 * k - .2 * ah; p.sq -= .02 * k; p.hs += sin(t * 15) * .012 * k;
     if (t > .35 && t < 2) c.face2 = 'sip'; else if (ah > .1) { p.sq += .07 * ah; p.crx -= .08 * ah; if (!c.f1) { c.f1 = 1; c.emote('spark', 1.2); } }
   },
   dance(p, c, t) {
     const a = t * 6.1, s = sin(a), h = sin(a / 2), b = c.model.grip === 'board', u = sin(a / 4) > 0 ? 1 : -1; // ramwong: lilting hips, curling hands
     p.px += h * .05; p.prz += h * .12; p.crz -= h * .13; p.hrz += h * .16; p.py += abs(sin(a)) * .02 - .025; p.sq += cos(a * 2) * .028; p.pry += h * .22; p.fLy += max(0, h) * .07; p.fRy += max(0, -h) * .07;
-    if (b) { p.Ly += s * .05; p.Ry -= s * .05; } else if (c.type !== 'grandma') { L(p, .32, u > 0 ? .2 + s * .05 : -.12 - s * .03, .2, .8, u > 0 ? -2.4 + s * .5 : -.9 + s * .5, .6, .3); if (free(c)) R(p, .32, u < 0 ? .2 + s * .05 : -.12 - s * .03, .2, .8, u < 0 ? -2.4 + s * .5 : -.9 + s * .5, -.6, -.3); else p.Ry += s * .05; } else { p.Ly += s * .04; p.Ry += cos(a) * .04; }
+    if (b) { p.Ly += s * .05; p.Ry -= s * .05; } else if (c.type !== 'grandma') { if (c.held !== 'drink') L(p, .32, u > 0 ? .2 + s * .05 : -.12 - s * .03, .2, .8, u > 0 ? -2.4 + s * .5 : -.9 + s * .5, .6, .3); if (free(c)) R(p, .32, u < 0 ? .2 + s * .05 : -.12 - s * .03, .2, .8, u < 0 ? -2.4 + s * .5 : -.9 + s * .5, -.6, -.3); else p.Ry += s * .05; } else { p.Ly += s * .04; p.Ry += cos(a) * .04; }
     if (t % 2.6 < .03) c.emote('music', 1.3);
   },
   splash(p, c, t) {
@@ -110,8 +111,8 @@ const B = {
   },
   inhaler(p, c, t) {
     if (t > 4.2) return false; const k = ss(0, .35, t) * ss(1.95, 1.75, t), sn = ss(.5, 1.6, t) * ss(1.95, 1.8, t), bl = ss(1.8, 2, t) * ss(4.2, 3.8, t);
-    if (c.lieT) L(p, .075, .13, -.11); R(p, lerp(.1, .045, k), lerp(-.2, .155, k), lerp(.25, .37, k)); p.hrx -= .22 * sn; p.sq += .11 * sn + sin(t * 45) * .006 * sn; p.crx -= .13 * sn; c.inhJ = sn;
-    if (bl > 0) { c.face2 = 'bliss'; R(p, .36, .02 + sin(t * 3) * .03, .22); if (!c.lieT) L(p, .36, .02 - sin(t * 3) * .03, .22); p.hs += .06 * bump(t, 1.8, 2.4); p.hrz += sin(t * 30) * .035 * ss(2.8, 1.9, t); p.hrx -= .12; if (!c.f1) { c.f1 = 1; c.emote('spark', 2); c.kick('sq', 3); } } else c.face2 = 'sip0';
+    if (c.lieT) { L(p, .075, .13, -.11); R(p, -.02, -.25, .165); } else R(p, lerp(.1, .045, k), lerp(-.2, .155, k), lerp(.25, .37, k)); p.hrx -= .22 * sn; p.sq += .11 * sn + sin(t * 45) * .006 * sn; p.crx -= .13 * sn; c.inhJ = sn;
+    if (bl > 0) { c.face2 = 'bliss'; if (!c.lieT) R(p, .36, .02 + sin(t * 3) * .03, .22), L(p, .36, .02 - sin(t * 3) * .03, .22); p.hs += .06 * bump(t, 1.8, 2.4); p.hrz += sin(t * 30) * .035 * ss(2.8, 1.9, t); p.hrx -= .12; if (!c.f1) { c.f1 = 1; c.emote('spark', 2); c.kick('sq', 3); } } else c.face2 = 'sip0';
   },
   phone(p, c, t) {
     const q = t % 6; p.lie = c.lieT; L(p, .07, .16 - (q > 5.4 ? .0 : 0), .37, 1, UP + .25, -.25, 0); R(p, -.03, -.24 + max(0, sin(t * 3.4)) * .02, .2); c.show = 'ph'; p.hry += .55; p.hrx += .06; p.fRz += sin(t * 1.4) * .09;

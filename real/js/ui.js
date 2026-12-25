@@ -1,4 +1,5 @@
 // 《泰奶 ๕๕๕》 interface: painted signs, paper slips, rubber bands. All art is inline SVG drawn here.
+import { lucky, TODAY, TEXT as LUCK } from './lucky.js';
 import { store, prefs, setPref, calm } from './prefs.js';
 import { offline } from './offline.js';
 // Only static art goes through innerHTML; every piece of text goes through textContent.
@@ -144,7 +145,7 @@ const O = { // never overridden by data.js
     skipIntro: { zh: '接著玩', th: 'เล่นต่อ' },
   tagline: { zh: '哭著來上班，笑著活下去。', th: 'ร้องไห้มาทำงาน หัวเราะให้รอดไป' },
   nightN: [{ zh: '第一晚', th: 'คืนที่ 1' }, { zh: '第二晚', th: 'คืนที่ 2' }, { zh: '第三晚', th: 'คืนที่ 3' }],
-  ice: { none: { zh: '去冰', th: 'ไม่ใส่น้ำแข็ง' }, less: { zh: '少冰', th: 'น้ำแข็งน้อย' }, normal: { zh: '正常冰', th: 'น้ำแข็งปกติ' } },
+  ice: { none: { zh: '去冰', th: 'ไม่ใส่' }, less: { zh: '少冰', th: 'น้อย' }, normal: { zh: '正常冰', th: 'ปกติ' } },
   topping: { none: { zh: '不加料', th: 'ไม่ใส่' }, pearl: { zh: '珍珠', th: 'ไข่มุก' }, jelly: { zh: '仙草', th: 'เฉาก๊วย' }, cream: { zh: '奶蓋', th: 'ครีมชีส' } },
   pack: { bag: { zh: '綁袋', th: 'ใส่ถุง' }, lid: { zh: '封蓋', th: 'ปิดฝา' } },
   pull: { zh: '拉茶', th: 'ชักชา' }, pullTip: { zh: '甩到兩邊的瞬間，點！', th: 'สุดแขนเมื่อไหร่ แตะเลย!' }, packTip: { zh: '按住，轉轉轉！', th: 'กดค้าง หมุนๆๆ!' },
@@ -252,6 +253,7 @@ export function createUI(root, data = {}, handlers = {}) {
       cell('sweet', art.sweet(+o.sweet), short.sweet(o.sweet)), cell('ice', art.ice(o.ice), short.ice(o.ice)), cell('topping', art.topping(o.topping), short.topping(o.topping)), cell('pack', art.pack(o.pack), short.pack(o.pack))
     ];
     s._fuse = el('tu-fusefill');
+    if (lucky(o, DRINKS)) { const t = el('tu-luck', txt('', LUCK.tag)); t.style.background = TODAY.hex; s.append(t); }
     s.append(el('tu-clip'), el('tu-paper',
       el('tu-slh', pic('tu-sld', ic(art.cup(D.color || OR))), txt('tu-sln', () => D.name), pic('tu-slf', face(o.type))),
       el('tu-make', ...s._cells.slice(0, 3)), el('tu-cells', ...s._cells.slice(3)), el('tu-fuse', s._fuse)));
@@ -302,7 +304,7 @@ export function createUI(root, data = {}, handlers = {}) {
 
   const keyOf = e => /^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();
   let trayKeys = null, traySig = '', trayStage = '', trayAt = 0;
-  const trayIcon = (kind, v) => v === 'none' && kind !== 'ice' ? art.topping('none') : kind === 'serve' ? art.pack('lid') : kind === 'power' ? art.check() : kind === 'pull' ? art.pull() : art[kind](v);
+  const trayIcon = (kind, v) => v === 'none' && kind !== 'ice' ? art.topping('none') : v === 'shrine' ? art.mix('soda') : kind === 'serve' ? art.pack('lid') : kind === 'power' ? art.check() : kind === 'pull' ? art.pull() : art[kind](v);
   function tray(o, cb) {
     const sig = o ? o.stage + '|' + o.hot + '|' + o.undo + '|' + o.opts.map(x => x[0]) : ''; if (sig === traySig) return; traySig = sig;
     show(trayBox, !!o); trayKeys = null; if ((o?.stage || '') !== trayStage) { trayStage = o?.stage || ''; trayAt = performance.now(); } if (!o) return;
@@ -357,21 +359,22 @@ export function createUI(root, data = {}, handlers = {}) {
   /* ---------- speech ---------- */
   let ceil = 60, slipBox = [], vw = innerWidth, vh = innerHeight, safeBottom = 120;
   const bub = new Map();
-  function measure() { vw = innerWidth; vh = innerHeight; ceil = vw < 620 ? 92 : 12; slipBox = [...slips.values()].map(s => [s.offsetLeft + orders.offsetLeft, s.offsetLeft + orders.offsetLeft + s.offsetWidth, Math.min(vh * .42, orders.offsetTop + s.offsetHeight + 4)]); safeBottom = vw < 620 ? 100 : 20; }
+  function measure() { vw = innerWidth; vh = innerHeight; ceil = vw < 620 ? 92 : 12; slipBox = [...slips.values()].map(s => [s.offsetLeft + orders.offsetLeft, s.offsetLeft + orders.offsetLeft + s.offsetWidth, Math.min(vh * .42, orders.offsetTop + s.offsetHeight + 4)]); for (const n of document.querySelectorAll('.sg-strip,.tu-tl')) { const r = n.getBoundingClientRect(); if (r.width && r.bottom < vh * .5) slipBox.push([r.left, r.right, r.bottom + 4]); } safeBottom = vw < 620 ? 100 : 20; }
   addEventListener('resize', () => { measure(); for (const b of bub.values()) sizeBubble(b); });
   const sizeBubble = b => { b.w = b.n.offsetWidth; b.h = b.n.offsetHeight; placeBubble(b); };
-  function bubble(id, text, x, y, seconds = 2.5) {
+  function bubble(id, text, x, y, seconds = 2.5, low) {
     clearBubble(id); const n = el('tu-bubble', txt('tu-bubt', text)), tail = pic('tu-tail', svg('0 0 30 22', `<path d="M3 0Q12 10 8 20 22 14 26 0z" fill="#FFF6E0"/><path d="M4 1Q12 10 8 20 22 14 25 1" ${LN}/>`));
-    n.append(tail); bubbles.append(n); const b = { n, tail, x, y, t: setTimeout(() => clearBubble(id, b), seconds * 1000) }; bub.set(id, b); sizeBubble(b);
+    n.append(tail); bubbles.append(n); const b = { n, tail, x, y, low, t: setTimeout(() => clearBubble(id, b), seconds * 1000) }; bub.set(id, b); sizeBubble(b);
   }
   function placeBubble(b) {
     const off = b.x < -60 || b.x > vw + 60; if (b.off !== off) { b.off = off; b.n.style.visibility = off ? 'hidden' : ''; } if (off) return;
     const px = Math.max(8, Math.min(vw - b.w - 8, b.x - b.w / 2)); const lid = slipBox.reduce((m, [l, r, y]) => px < r && px + b.w > l ? Math.max(m, y) : m, ceil); let py = Math.max(lid, Math.min(vh - safeBottom - b.h, b.y - b.h - 18));
+    const dn = b.low != null && py > b.y - b.h - 18 + 26; if (dn) py = Math.max(lid, Math.min(vh - safeBottom - b.h, b.low + 12)); if (b.dn !== dn) { b.dn = dn; b.n.classList.toggle('dn', dn); } // no room over the head: speak from the chest, never over the face
     for (const o of bub.values()) { if (o === b) break; if (!o.off && px < o.px + o.w && px + b.w > o.px && py < o.py + o.h + 10 && py + b.h + 10 > o.py) py = o.py - b.h - 12 >= lid ? o.py - b.h - 12 : o.py + o.h + 14; }
     if (Math.abs(px - (b.px ?? 1e9)) < .4 && Math.abs(py - (b.py ?? 1e9)) < .4) return;
     b.px = px; b.py = py; b.n.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`; b.tail.style.left = Math.max(12, Math.min(b.w - 42, b.x - px - 10)).toFixed(0) + 'px';
   }
-  function moveBubble(id, x, y) { const b = bub.get(id); if (b) { b.x = x; b.y = y; placeBubble(b); } }
+  function moveBubble(id, x, y, low) { const b = bub.get(id); if (b) { b.x = x; b.y = y; b.low = low; placeBubble(b); } }
   function clearBubble(id, only) { const b = bub.get(id); if (!b || (only && b !== only)) return; clearTimeout(b.t); b.n.remove(); bub.delete(id); }
 
   let subT = 0;
@@ -385,7 +388,10 @@ export function createUI(root, data = {}, handlers = {}) {
 
   const toasts = layer('tu-toasts');
   function toast(text, kind = 'plain') {
+    toasts.classList.toggle('up', !sub.classList.contains('tu-off'));
     const n = el('tu-toast tu-k-' + kind, txt('tu-tot', text)); toasts.append(n); while (toasts.children.length > 2) toasts.firstChild.remove();
+    toasts.style.top = ''; const y0 = toasts.offsetTop, th = toasts.offsetHeight, w = n.offsetWidth / 2 + 8, taken = [...bub.values()].filter(b => !b.off && b.px < vw / 2 + w && b.px + b.w > vw / 2 - w).map(b => [b.py, b.py + b.h + 12]); if (!sub.classList.contains('tu-off')) { const r = sub.getBoundingClientRect(); taken.push([r.top - 4, r.bottom + 4]); }
+    const clear = y => !taken.some(([a, b]) => y < b && y + th > a); if (!clear(y0)) for (let d = 14; d < vh * .3; d += 14) { const y = clear(y0 - d) ? y0 - d : clear(y0 + d) && y0 + d + th < vh * .69 ? y0 + d : 0; if (y) { toasts.style.top = y + 'px'; break; } } // never over somebody's words
     setTimeout(() => n.remove(), 2300);
   }
   function floatText(text, x, y, kind = 'plain') {
@@ -542,18 +548,14 @@ export function createUI(root, data = {}, handlers = {}) {
   }
 
   /* ---------- weather on the lens ---------- */
-  const DROP = `<path d="M50 4Q88 46 88 66 88 96 50 96T12 66Q12 46 50 4z" fill="#BDEBFA" fill-opacity=".38" stroke="#fff" stroke-opacity=".75" stroke-width="3"/><path d="M28 64q2 16 14 20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>`;
+  const DROP = `<path d="M50 4Q88 46 88 66 88 96 50 96T12 66Q12 46 50 4z" fill="#DCEAF0" fill-opacity=".2"/><ellipse cx="38" cy="44" rx="7" ry="12" fill="#fff" fill-opacity=".5" transform="rotate(20 38 44)"/><path d="M24 78Q50 98 76 78 66 92 50 92T24 78z" fill="#fff" fill-opacity=".35"/>`;
   function splash() {
     const n = calm() ? 8 : 26; for (let i = 0; i < n; i++) {
       const d = pic('tu-drop', svg('0 0 100 100', DROP)), s = 26 + Math.random() ** 2 * Math.min(vw, vh) * .34; d.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 92}%;width:${s}px;height:${s}px;--fall:${60 + Math.random() * 220}px;animation-delay:${Math.random() * .16}s;animation-duration:${1.5 + Math.random() * 1.3}s`; lens.append(d); setTimeout(() => d.remove(), 3100);
     }
     const w = el('tu-wash'); lens.append(w); setTimeout(() => w.remove(), 700);
   }
-  let rainEl = null;
-  function rain(on) {
-    if (!on) { rainEl?.remove(); rainEl = null; return; } if (rainEl) return; rainEl = el('tu-rain');
-    for (let i = 0; i < (calm() ? 5 : 12); i++) { const d = pic('tu-run', svg('0 0 100 100', DROP)), s = 12 + Math.random() * 20, edge = i % 2 ? Math.random() * 24 : 76 + Math.random() * 24; d.style.cssText = `left:${edge}%;width:${s}px;height:${s * 1.25}px;animation-duration:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s`; rainEl.append(d); } under.append(rainEl);
-  }
+  function rain() { /* the rain itself falls in the street; no drops inside the stall */ }
   let dark = null;
   function blackout(on) { if (!on) { dark?.remove(); dark = null; return; } if (!dark) { dark = el('tu-black'); under.append(dark); } }
 

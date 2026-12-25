@@ -47,12 +47,12 @@ export function makeHands(R0, R1, H, neckY) {
   // right hand around the cup: thumb on the near side, fingers behind
   const grip = sculpt({ wrist: V(.098, .012, .058), elbow: V(.180, -.185, .205), back: V(.0085, .002, -.003),
     fingers: [0, 1, 2, 3].map(i => { const y = .104 - i * .0215, s = [0, 3, 1, -5][i], l = [1, 1.05, 1, .84][i]; return [on((14 + s) * D, y - .002, .0135), on((14 + s + 40 * l) * D, y + .002, .0105), on((14 + s + 66 * l) * D, y + .003, .0092), on((14 + s + 89 * l) * D, y + .003, .0082)]; }),
-    thumb: [V(.084, .034, .046), on(-47 * D, .066, .0135), on(-76 * D, .084, .0112), on(-101 * D, .094, .0100)], dorsal: (p, th) => V(p.x, th ? .004 : 0, p.z).normalize() }, SKIN);
+    thumb: [V(.084, .034, .046), on(-47 * D, .066, .0172), on(-76 * D, .084, .0148), on(-101 * D, .094, .0108)], dorsal: (p, th) => V(p.x, th ? .004 : 0, p.z).normalize() }, SKIN);
   // fist closed on a thin vertical bar at the origin: bag neck, jug handle
   const bar = (a, y, r) => V(Math.cos(a) * r, y, Math.sin(a) * r);
-  const fist = sculpt({ wrist: V(.094, -.030, .034), elbow: V(.205, -.20, .115), back: V(.004, .006, -.006),
-    fingers: [0, 1, 2, 3].map(i => { const y = .016 - i * .0185, k = [1, 1, .97, .88][i]; return [V(.056 * k, y + .006 - i * .002, -.026 + i * .002), V(.016 * k, y + .006, -.0335 * k), V(-.0145, y + .002, -.0155), V(-.0125, y - .001, .0085)]; }),
-    thumb: [V(.074, -.016, .034), V(.047, .006, .0375), V(.018, .020, .0335), V(-.006, .027, .0215)], dorsal: (p, th) => th ? V(-.1, .25, 1).normalize() : V(-1, .1, .15).normalize() }, SKIN);
+  const fist = sculpt({ wrist: V(.082, -.028, .020), elbow: V(.215, -.165, .085), back: V(.004, .006, -.006),
+    fingers: [0, 1, 2, 3].map(i => { const y = .016 - i * .0185, k = [1, 1, .97, .88][i]; return [V(.040 * k, y + .003 - i * .001, -.027 + i * .001), V(.004, y + .003, -.0315 * k), V(-.0205, y + .001, -.0125), V(-.0135, y - .001, .0095)]; }),
+    thumb: [V(.062, -.018, .022), V(.040, .004, .0285), V(.013, .015, .0265), V(-.012, .019, .0195)], dorsal: (p, th) => th ? V(-.1, .25, 1).normalize() : V(-1, .1, .15).normalize() }, SKIN);
   const cord = (b, p, q, r) => { const d = q.clone().sub(p).normalize(), m = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d), V(1, 1.14, 1)); for (const k of [-.0016, .0016]) b.add(tor(r, .0013, 6, 40), k < 0 ? '#9c1f1a' : '#d9cfb6', m.clone().multiply(mat(0, 0, k, k * 40, 0)), { pbr: [0, .9, 0, 0], l: L.canvas, s: 2 }); };
   return { grip, fist, cord };
 }

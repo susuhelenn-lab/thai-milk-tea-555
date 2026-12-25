@@ -116,8 +116,9 @@ export function createCharacters(world, opts = {}) {
     }
     remove() { if (!this.alive) return; this.alive = false; const i = chars.indexOf(this); if (i >= 0) chars.splice(i, 1); scene.remove(this.group); this.headMat?.dispose(); this.skeleton.dispose(); this.av?.dispose(); this.target = this.onArrive = null; } // geometry, decals and materials stay shared
     /* ---- extras */
-    setDrink(hex) { this.setHeld(hex ? 'drink' : null, hex || undefined); return this; }
-    setHeld(kind, hex) { if (kind === this.held && !hex) return; this.item?.removeFromParent(); this.item = null; this.held = kind; if (hex) this.heldHex = hex; if (kind && this.hang) this.hang.L.add(this.item = kind === 'drink' ? props.drink(1, hex || this.heldHex || '#c87830') : props.phone(1)); }
+    setDrink(hex, pack, top) { this.dk = [pack, top]; this.setHeld(hex ? 'drink' : null, hex || undefined); return this; }
+    handPos() { if (this.hang?.L) { this.hang.L.updateWorldMatrix(true, false); return v1.set(-.048, -.095, .02).applyMatrix4(this.hang.L.matrixWorld).clone(); } const p = this.headPos(); p.y -= .4; return p; }
+    setHeld(kind, hex) { if (kind === this.held && !hex) return; this.item?.removeFromParent(); this.item = null; this.held = kind; if (hex) this.heldHex = hex; if (kind && this.hang) this.hang.L.add(this.item = kind === 'drink' ? props.drink(1, hex || this.heldHex || '#c87830', ...(this.dk || [])) : props.phone(1)); }
     emote() {} // feelings are acted, not floated above heads
     kick(k, v) { this.v[k] += v; }
     handWorld(h, out) { const b = this.b[h]; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }

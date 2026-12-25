@@ -75,3 +75,11 @@
 
 /* portraits shot in the game itself */
 img.tu-face { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+/* the tick sits on the icon, never on the words */
+.tui .tu-mark{left:-5px;right:auto;top:-5px;width:17px;height:17px}
+.tui .tu-luck{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);z-index:3;padding:2px 11px;border-radius:9px;color:#1a120d;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.tui .tu-bubble.dn .tu-tail{top:auto;bottom:calc(100% - 1px);transform:scaleY(-1)}
+.tui .tu-drop{filter:blur(2.5px)}
+@media (orientation:landscape) and (max-height:640px){.tui .tu-toasts{top:56%}.tui .tu-toasts.up{top:48%}}
+@media (orientation:portrait){.tui .tu-toasts{top:52%}.tui .tu-toasts.up{top:50%}}

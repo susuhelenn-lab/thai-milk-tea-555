@@ -1,4 +1,5 @@
 // Eight stops on one line: what each stage asks for, the map, the in-game mission strip, wave banners and the result card.
+import { TODAY, TEXT as LUCK, streak } from './lucky.js';
 import { calm as isCalm } from './prefs.js';
 import { LINES, LOVE, GHOSTS } from './lines.js';
 const L = (zh, th) => ({ zh, th });
@@ -33,7 +34,11 @@ const ENDLESS = { id: 'free', line: 'free', endless: true, night: 0, look: 4, we
 export const STAGES = [...MAIN, ...LOVE, ...GHOSTS, ENDLESS], FREE = STAGES.length - 1;
 const lineOf = i => STAGES[i]?.line || 'main', ids = line => STAGES.map((_, i) => i).filter(i => lineOf(i) === line), first = i => ids(lineOf(i))[0], nth = i => i - first(i) + 1, pic = i => lineOf(i) === 'main' ? i + 1 : STAGES[i].id;
 const NEW = { g1: L('新客人：娜娜姐、阿高、金色小朋友', 'ลูกค้าใหม่: พี่นาก พี่สูง น้องทอง'),  s2: L('新飲料：泰奶、檸檬紅茶、粉紅奶', 'เมนูใหม่: ชาเย็น ชามะนาว นมเย็น'), s4: L('新飲料：古早黑咖啡、泰式綠奶', 'เมนูใหม่: โอเลี้ยง ชาเขียวนม'), s7: L('新客人：水槍小孩、穿大象裝的人', 'ลูกค้าใหม่: เด็กปืนฉีดน้ำ คนใส่ชุดช้าง') };
+// how a cup is made, shown with real pictures before every stall stage
+const HOW = [[L('看單子', 'ดูบิล'), L('客人要什麼，都在這張上面', 'ลูกค้าเอาอะไร อยู่ในใบนี้หมด')], [L('照單子選', 'เลือกตามบิล'), L('下面一格一格點，錯了按退回', 'แตะทีละช่องด้านล่าง ผิดก็กดย้อน')], [L('拉茶', 'ชักชา'), L('杯子甩到最左、最右，就點一下', 'แก้วแกว่งสุดซ้ายสุดขวาเมื่อไหร่ แตะเลย')], [L('交給客人', 'ส่งให้ลูกค้า'), L('要快，綠線用完客人會生氣', 'เร็วหน่อยนะ เส้นเขียวหมด ลูกค้าโกรธ')]];
+const FIRST = L('不用背：前 3 杯，要按的地方會亮起來', 'ไม่ต้องจำ: 3 แก้วแรก ปุ่มที่ต้องกดจะสว่างให้');
 const O = {
+  start: L('開始', 'เริ่มเลย'),
   map: L('今晚的路線', 'เส้นทางคืนนี้'), stars: L('顆星', 'ดาว'), rent: L('攤租', 'ค่าที่'), go: L('出發', 'ไปเลย'), again: L('再玩一次', 'เล่นอีกรอบ'), next: L('下一關', 'ด่านต่อไป'), toMap: L('回路線圖', 'กลับแผนที่'), back: L('回首頁', 'หน้าแรก'), see: L('看結局', 'ดูตอนจบ'),
   locked: L('先通過上一關', 'ผ่านด่านก่อนหน้าก่อนนะ'), must: L('過關條件', 'ต้องทำให้ได้'), bossTag: L('魔王關', 'ด่านบอส'), win: L('過關！', 'ผ่านด่าน!'), lose: L('差一點！', 'อีกนิดเดียว!'), loseSub: L('過關條件還沒達成，再來一次。', 'ยังไม่ครบเงื่อนไข ลองอีกทีนะ'),
   earned: L('這關賺到', 'ได้จากด่านนี้'), total: L('累計', 'รวม'), right: L('做對', 'ทำถูก'), cups: L('杯', 'แก้ว'), rush: L('尖峰時段', 'ช่วงพีค'), rushSub: L('客人變多了', 'ลูกค้าเยอะขึ้นแล้ว'), bossIn: L('魔王來了', 'บอสมาแล้ว'), bossSub: L('連點 3 杯，別讓他等太久', 'สั่งรวด 3 แก้ว อย่าให้รอนาน'), boss: L('魔王', 'บอส'), free: L('無盡夜市', 'ตลาดไม่มีวันปิด'), best: L('最高', 'สถิติ'), freeLock: L('過第 2 關開放', 'ผ่านด่าน 2 ก่อน'), freeEnd: L('今晚到這裡', 'คืนนี้พอแค่นี้'), freeRule: L('氣走 3 位客人就收攤', 'ลูกค้าโกรธหนีครบ 3 คน ปิดร้าน'), record: L('新紀錄！', 'สถิติใหม่!'), time: L('撐了', 'อยู่ได้'), skipped: L('先跳過這關', 'ข้ามด่านนี้ไปก่อน'), skipSub: L('下一關開了。星星之後再回來拿。', 'ด่านต่อไปเปิดแล้ว ดาวไว้กลับมาเก็บทีหลัง'), okMain: L('過關條件達成！', 'ครบเงื่อนไขแล้ว!'),
@@ -67,10 +72,14 @@ export function createStages(root, { store, getLang, sfx, onPlay, onTitle }) {
   }
   const goals = (s, r, G) => `<ul class="sg-goals">${s.goals.map((g, i) => { const ok = G ? met(g, G) : r?.stars[i]; return `<li class="${ok ? 'on' : ''}"><i>${STAR}</i><span>${tr(g.t)}${i ? '' : ` <em>${tr(O.must)}</em>`}</span></li>`; }).join('')}</ul>`;
 
+  /** today's lucky colour, and how many days in a row the stall opened */
+  function luckRow() {
+    const n = streak(store), r = h('sg-luck', `<i></i><p><span>${tr(TODAY.day)}${getLang() === 'th' ? ' ' : '，'}${tr(LUCK.title)}</span> <b>${tr(TODAY.color)}</b></p><p>${tr(TODAY.what)} <b>${tr(LUCK.twice)}</b></p>${n > 1 ? `<em>${tr(LUCK.row(n))}</em>` : ''}`); r.style.setProperty('--luck', TODAY.hex); return r;
+  }
   function map(sel = next()) {
     if (lineOf(sel) !== cur) store.set('line', cur = lineOf(sel)); const all = ids(cur), base = all[0], m = sheet('sg-map'), box = h('sg-sheet'), money = story(base, true).money;
     const tabs = h('sg-tabs'); LINES.forEach(l => { const b = h('sg-tab ' + l.id + (l.id === cur ? ' on' : ''), `<b>${tr(l.name)}</b><span>${tr(l.sub)}</span><em>${STAR}${total(l.id)}/${ids(l.id).length * 3}</em>`, 'button'); b.type = 'button'; b.setAttribute('aria-pressed', l.id === cur); b.onclick = () => { if (l.id === cur) return; sfx('click'); map(next(l.id)); layer.querySelector('.sg-tab.on')?.focus({ preventScroll: true }); }; tabs.append(b); });
-    box.append(h('sg-top', `<h2>${tr(O.map)}</h2><p><b>${total()}</b>/${all.length * 3} ${tr(O.stars)}${cur === 'main' ? `<s></s>${tr(O.rent)} <b>฿${money.toLocaleString('en-US')}</b>/1,555` : ''}</p>`), tabs);
+    box.append(h('sg-top', `<h2>${tr(O.map)}</h2><p><b>${total()}</b>/${all.length * 3} ${tr(O.stars)}${cur === 'main' ? `<s></s>${tr(O.rent)} <b>฿${money.toLocaleString('en-US')}</b>/1,555` : ''}</p>`), luckRow(), tabs);
     const line = h('sg-line', '', 'ol'), card = h('sg-card'); line.style.setProperty('--n', all.length); box.append(line, card); m.append(box); m.append(btn('sg-back', O.back, () => { close(); onTitle(); }));
     const fr = btn('sg-free', O.free, () => { if (done(1)) { close(); onPlay(FREE); } }), rec = store.get('best', {}).cups; fr.append(h('', done(1) ? (rec ? `${tr(O.best)} ${rec} ${tr(O.cups)}` : tr(O.freeRule)) : tr(O.freeLock), 'small')); fr.disabled = !done(1); m.append(fr);
     const pick = (i, focus) => {
@@ -91,8 +100,9 @@ export function createStages(root, { store, getLang, sfx, onPlay, onTitle }) {
 
   /** the card that names the stage before it starts */
   function intro(i, then) {
-    const s = STAGES[i], m = sheet('sg-intro'); m.append(h('sg-title', `<small>${lineOf(i) === 'main' || s.endless ? '' : tr(lineInfo(i).name) + ' · '}${tr(s.endless ? s.place : label(i))}</small><h2>${tr(s.name)}</h2><p>${s.endless ? tr(O.freeRule) : tr(O.must) + '：' + tr(s.goals[0].t)}</p>`));
-    let over = false; const fin = () => { if (over || layer !== m) return; over = true; close(); then(); }; m.onclick = fin; setTimeout(fin, 2900);
+    const s = STAGES[i], m = sheet('sg-intro'), box = h('sg-title'); m.append(box);
+    box.innerHTML = `<small>${lineOf(i) === 'main' || s.endless ? '' : tr(lineInfo(i).name) + ' · '}${tr(s.endless ? s.place : label(i))}</small><h2>${tr(s.name)}</h2><p>${s.endless ? tr(O.freeRule) : tr(O.must) + '：' + tr(s.goals[0].t)}</p><ol class="sg-how">${HOW.map(([t, d], k) => `<li><img src="img/how_${k + 1}_${getLang() === 'th' ? 'th' : 'zh'}.jpg" width="420" height="315" alt=""><b><i>${k + 1}</i>${tr(t)}</b><span>${tr(d)}</span></li>`).join('')}</ol>${i === 1 ? `<p class="sg-new">${tr(FIRST)}</p>` : NEW[s.id] ? `<p class="sg-new">${tr(NEW[s.id])}</p>` : ''}`;
+    let over = false; const born = performance.now(), b = btn('sg-go', O.start, () => { if (over || layer !== m || performance.now() - born < 400) return; /* the second half of a double tap must not skip the pictures */ over = true; close(); then(); }); box.append(b); b.focus({ preventScroll: true });
   }
   function result(i, G, { lines = [], last } = {}) {
     if (STAGES[i].endless) return endless(i, G);

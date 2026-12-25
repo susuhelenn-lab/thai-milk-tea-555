@@ -1,7 +1,7 @@
 // Ride chapter: pillion passenger or food courier through a gridlocked evening.
 import { calm as isCalm, prefs, buzz } from './prefs.js';
 import { createRideScene, LANE, COLS, CHUNK, XING } from './ride-scene.js';
-import { T, HOW, BEAST, SURPRISE, HAIL, NAV, BRO, CROSS, SOUL, GOOD, DUCKOK, BONK, NEAR, CHAT, TIPS, HIT, SHOO, DOORS, SHORT, ORDERS, STOP, END, pick } from './ride-text.js';
+import { T, HOW, BEAST, SURPRISE, HAIL, NAV, BRO, CROSS, SOUL, GOOD, DUCKOK, BONK, NEAR, CHAT, TIPS, HIT, SHOO, DOORS, LEARN, SHORT, ORDERS, STOP, END, pick } from './ride-text.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const SVG = (d, v = '0 0 48 48') => `<svg viewBox="${v}" aria-hidden="true">${d}</svg>`;
@@ -18,6 +18,7 @@ const I = {
   pause: SVG('<path d="M16 11v26M32 11v26" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>'),
 };
 I.steer = I.lean;
+const FINGER = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 27V9.500a3.500 3.500 0 0 1 7 0V21l10.500 2.300a4 4 0 0 1 3.100 4.400L38 39.500a5 5 0 0 1-5 4.500H23.500a6 6 0 0 1-4.600-2.200L9.500 30.500a3.300 3.300 0 0 1 4.800-4.500z" fill="#fff" stroke="#101317" stroke-width="2.500" stroke-linejoin="round"/></svg>';
 const GHOST = `<svg viewBox="0 0 200 240" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4ff" stop-opacity=".8"/><stop offset=".55" stop-color="#cfdcf5" stop-opacity=".46"/><stop offset="1" stop-color="#cfdcf5" stop-opacity="0"/></linearGradient><filter id="rb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs><g filter="url(#rb)"><path d="M100 14c27 0 46 20 46 48 0 20-8 38-21 48v13c34 7 60 24 66 52 4 18 5 40 5 65H4c0-25 1-47 5-65 6-28 32-45 66-52v-13C62 100 54 82 54 62c0-28 19-48 46-48z" fill="url(#rg)" transform="translate(9 -7)" opacity=".5"/><path d="M100 14c27 0 46 20 46 48 0 20-8 38-21 48v13c34 7 60 24 66 52 4 18 5 40 5 65H4c0-25 1-47 5-65 6-28 32-45 66-52v-13C62 100 54 82 54 62c0-28 19-48 46-48z" fill="url(#rg)"/><path d="M56 54c2-26 20-40 44-40s42 14 44 40c-26-10-62-10-88 0z" fill="#fff" opacity=".28"/><path d="M78 66q8-5 16 0M108 66q8-5 16 0M92 92q9 5 18 0" stroke="#2b3448" stroke-opacity=".4" stroke-width="4" fill="none"/></g></svg>`;
 
 /* road sound: recorded engine, traffic and horn from audio.js; silent when they are missing */
@@ -48,7 +49,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
       H.push({ kind: 'xfire', s: c - 9.5, x: -side * 8.1, side: -side, deco: 1 }); H.push(n % 2 ? { kind: 'xpop', s: c + 9, x: side * 6.6, side, deco: 1 } : { kind: 'xpail', s: c + 8.5, x: side * 5.6, side, deco: 1 }); s = c + 26; };
     // what the road throws in differs every time: ? is one street surprise, @ one animal with the right of way
     const deck = (a, d = []) => () => { if (!d.length) d.push(...[...a].sort(() => Math.random() - .5)); return d.pop(); }, any = deck(SURPRISE), animal = deck(Object.keys(BEAST)), deal = l => l.map(k => k === '?' ? any() : k === '@' ? animal() : k);
-    const hail = (...at) => at.forEach((d, n) => { while (X.some(c => Math.abs(d - c) < 24)) d += 8; H.push({ kind: 'hail', s: d, x: -8, n, deco: 1 }); }); // the lady in white, twice
+    const hail = (...at) => at.forEach((d, n) => { while (X.some(c => Math.abs(d - c) < 24)) d += 8; H.push({ kind: 'hail', s: d, x: -7, n, deco: 1 }); }); // the lady in white, twice
     let s = 42;
     if (role === 'passenger') {
       const plan = deal(['door', 'sw', '?', 'xswarm', 'plank', 'dog', 'sw', 'chat', '@', 'xbus', 'door', 'sw', '?', 'vendor', 'chat', 'sign', '@', 'xcart', 'scooter', 'sw', '?', 'door', 'cop', '@', 'plank', 'sw', 'xbus']);
@@ -63,16 +64,21 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
     lane = 0; run(['scooter', 'sw', 'door', 'xcart', '@', '?', 'xbus']); bay(2);
     hail(stops[0].s - 60, stops[1].s - 50); return { H, sw, stops, X, zone, end: 1e9 };
   }
+  const EDGE = .78; // how far off the middle of the gap the handlebar still clears the cars
   // open road between x limits at distance s
   function bounds(s) {
     const z = S.route.zone; if (z?.kind && s >= z.s - 1 && s < z.e) return [-1.15, 1.15];
-    const c4 = S.route.X.some(c => Math.abs(s - c) < 6.5); let lane = 1; if (z && s >= z.e) lane = 1; else if (z && s >= z.s) lane = 1;
-    for (const w of S.route.sw) { if (z && w.s < z.s && s >= z.s) continue; if (s > w.s + 9) lane = w.b; else if (s > w.s - 9) return [Math.min(lx(w.a), lx(w.b)) - .92, Math.max(lx(w.a), lx(w.b)) + .92]; else break; }
-    return c4 ? [Math.max(-5.4, lx(lane) - 3.1), Math.min(5.4, lx(lane) + 3.1)] : [lx(lane) - .92, lx(lane) + .92];
+    // a crossing opens as soon as its cars are gone and closes gently, so steering never meets an invisible wall
+    let c4 = 0; for (const c of S.route.X) c4 = Math.max(c4, smooth(c - 12, c - 9.5, s) * (1 - smooth(c + 5, c + 11.5, s))); let lane = 1; if (z && s >= z.e) lane = 1; else if (z && s >= z.s) lane = 1;
+    for (const w of S.route.sw) { if (z && w.s < z.s && s >= z.s) continue; if (s > w.s + 10) lane = w.b; else if (s > w.s - 9) { const k = smooth(w.s + 3, w.s + 10, s), a = mix(lx(w.a), lx(w.b), k); return [Math.min(a, lx(w.b)) - EDGE, Math.max(a, lx(w.b)) + EDGE]; } else break; } // miss the arrow and the gap still walks you over before the cars close up
+    const w = mix(EDGE, 3.1, c4); return [Math.max(-5.4, lx(lane) - w), Math.min(5.4, lx(lane) + w)];
   }
+  const ROOM = { door: [5.2, 5.2], fisher: [5, 5], tuk: [5, 22], hail: [16, 3], cop: [16, 3], monkey: [5.2, 5.2], dog: [5.2, 5.2] }; // metres kept clear before and after, in the column where it happens
   function free(c, s) { // no car in this slot
     const x = COLS[c], z = S.route.zone; for (const q of S.route.X) if (Math.abs(s - q) < (c === 0 || c === 3 ? 13.5 : 12)) return true;
     for (const b of S.route.beasts ||= S.hz.filter(h => BEAST[h.kind]).map(h => h.s)) if (Math.abs(s - b) < 6) return true; // everyone stops for an animal
+    if (s < 7 && (c === 1 || c === 2)) return true; // room to practise in
+    for (const r of S.route.room ||= S.hz.filter(h => ROOM[h.kind]).map(h => ({ s: h.s, x: h.kind === 'cop' ? -7.7 : h.kind === 'dog' ? h.lane + h.side * LANE / 2 : h.x ?? h.lane + (h.side || 0) * LANE / 2, k: ROOM[h.kind] }))) if (s > r.s - r.k[0] && s < r.s + r.k[1] && Math.abs(x - clamp(r.x, -6.3, 6.3)) < 1.5) return true;
     for (const w of S.route.sw) if (Math.abs(s - w.s) < 10.5 && x > Math.min(lx(w.a), lx(w.b)) && x < Math.max(lx(w.a), lx(w.b))) return true;
     if (z && s > z.s - 6 && s < z.s + 2 && !z.kind) return true;
     for (const b of S.route.stops) if (c === 0 && Math.abs(s - b.s) < 9) return true;
@@ -93,7 +99,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
     U.pause = button('mini', I.pause, U.sys, () => setPaused(true)); U.skip = button('skip', '', U.sys, skip);
     U.meters = el('meters'); U.hint = el('hint'); U.say = el('say'); U.cueL = el('cue l', I.left); U.cueR = el('cue r', I.left); U.pops = el('pops'); U.ctl = el('ctl'); U.card = el('layer');
     if (S.role === 'driver') {
-      U.brake = button('brake', '', U.ctl, () => { }); const on = b => e => { e.stopPropagation?.(); S.brakeBtn = b; U.brake.classList.toggle('on', b); };
+      U.brake = button('brake', '', U.ctl, () => { }); const on = b => e => { e.stopPropagation?.(); S.brakeBtn = b; U.brake.classList.toggle('on', b); if (b) did('brake'); };
       U.brake.addEventListener('pointerdown', on(true)); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) U.brake.addEventListener(n, on(false));
       U.horn = button('horn', '', U.ctl, () => { }); U.horn.addEventListener('pointerdown', e => { e.stopPropagation(); horn(); });
     } else { U.duck = button('duckb', '', U.ctl, () => { }); U.duck.addEventListener('pointerdown', e => { e.stopPropagation(); duck(); }); }
@@ -138,10 +144,29 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
     if (role === 'driver') S.order = S.route.stops[0]; buildUI(); bind(true); api.active = true; resize(); S.x = lx(1); try { audio?.music?.('ride'); } catch { /* optional */ }
     const h = { ...HOW[role], ...(text ? { title: text.title, story: text.story } : {}) }, c = S.ui.card; c.className = 'layer how on';
     const card = el('card', `<em class="role">${tr(T[role])}</em><h2>${tr(h.title)}</h2><p>${tr(h.story)}</p><ul>${h.rows.map(([i, t]) => `<li>${I[i]}<span>${tr(t)}</span></li>`).join('')}</ul><small>${tr(h.keys)}</small>`, c);
-    const b = button('go', `<span>${tr(T.go)}</span><i></i>`, card, go); b.title = tr(T.tapStart); c.onclick = go; S.ui.root.classList.add('wait');
+    const known = taught(role); button('go', `<span>${tr(known ? T.go : LEARN.first)}</span><i></i>`, card, known ? go : practice); button('ghosty', tr(known ? LEARN.again : LEARN.skip), card, known ? practice : go); S.ui.root.classList.add('wait');
     place(0); S.W.updateCars(0, 0, free, 0); try { const q = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); renderer.setRenderTarget(q); renderer.compile(S.W.scene, S.W.camera); renderer.setRenderTarget(null); q.dispose(); } catch { renderer.setRenderTarget(null); } // same output as the HDR pass, so nothing compiles twice
   }
-  function go() { if (!S || S.mode !== 'howto') return; S.mode = 'ride'; const c = S.ui.card; c.onclick = null; c.className = 'layer'; c.innerHTML = ''; S.ui.root.classList.remove('wait'); sfx('tuk'); S.snd.horn(); if (S.role === 'passenger') say(S.text.start || BRO.start, 3); else pop(T.go); }
+  /* ---------- practice: do each move once, standing still, before the road opens ---------- */
+  const taught = (r, v) => { try { if (v) localStorage.setItem('tea555r.ride.' + r, '1'); return localStorage.getItem('tea555r.ride.' + r); } catch { return null; } };
+  function practice() {
+    if (!S || S.mode !== 'howto') return; S.mode = 'practice'; S.keys = {}; S.ptr = null; S.tapT = 0; const U = S.ui, c = U.card; c.onclick = null; c.className = 'layer'; c.innerHTML = ''; U.root.classList.remove('wait'); U.root.classList.add('learn');
+    U.learn = el('lesson'); S.L = { t0: performance.now(), i: -1, wait: 0, steps: S.role === 'driver' ? ['l', 'r', 'brake', 'horn'] : ['l', 'r', 'duck'] }; button('mini skip', tr(LEARN.skip), U.learn, leave); lesson();
+  }
+  function lesson() {
+    const P = S.L, U = S.ui; P.i++; P.ok = 0; P.wait = 0; const k = P.steps[P.i]; if (!k) { P.end = 1; P.wait = 1.1; }
+    U.learn.querySelector('.zone')?.remove(); U.learn.querySelector('.tell')?.remove(); U.brake?.classList.toggle('now', k === 'brake'); U.horn?.classList.toggle('now', k === 'horn'); U.duck?.classList.toggle('now', k === 'duck');
+    const D = k ? LEARN[k] : LEARN.done, side = k === 'l' || k === 'r'; if (side) el('zone ' + k, `<i>${I.left}</i>`, U.learn); if (k) (side ? U.learn.querySelector('.zone') : U[k]).append(Object.assign(document.createElement('span'), { className: 'finger', innerHTML: FINGER }));
+    el('tell', `<small>${P.steps.map((_, i) => `<i class="${i < P.i ? 'ok' : i === P.i ? 'on' : ''}"></i>`).join('')}</small><h2>${tr(D.t)}</h2><p>${tr(matchMedia('(pointer:coarse)').matches ? D.touch : D.keys)}</p>`, U.learn); if (k) sfx('line');
+  }
+  function did(k) { const P = S?.L; if (!P || S.mode !== 'practice' || P.ok || P.steps[P.i] !== k) return; P.ok = 1; P.wait = .75; sfx('combo'); const t = S.ui.learn.querySelector('.tell'); t.classList.add('good'); t.querySelector('h2').textContent = tr(LEARN.good); for (const f of S.ui.root.querySelectorAll('.finger')) f.remove(); }
+  function practising(dt) {
+    const P = S.L, s = clamp((S.keys.r ? 1 : 0) - (S.keys.l ? 1 : 0) + (S.ptr?.v || 0) || ((S.tapT -= dt) > 0 ? S.tap : 0), -1, 1), drv = S.role === 'driver'; S.lean = mix(S.lean || 0, s, 1 - Math.exp(-dt * 14)); S.brake = drv && (S.keys.d || S.brakeBtn) ? 1 : 0;
+    S.vx = mix(S.vx, s * 3.4, 1 - Math.exp(-dt * 14)); S.x = clamp(S.x + S.vx * dt, lx(1) - .7, lx(1) + .7); if (!s) S.x = mix(S.x, lx(1), 1 - Math.exp(-dt * 3)); S.roll = mix(S.roll, -S.vx * .05 - (drv ? 0 : S.lean * .16), 1 - Math.exp(-dt * 9)); S.duckT = Math.max(0, S.duckT - dt); S.duck = mix(S.duck, S.duckT > 0 ? 1 : 0, 1 - Math.exp(-dt * 15));
+    if (s < -.4) did('l'); if (s > .4) did('r'); if (S.brake) did('brake'); if (S.duckT > 0) did('duck'); if (P.wait > 0 && (P.wait -= dt) <= 0) P.end ? leave() : lesson();
+  }
+  function leave() { if (!S || S.mode !== 'practice') return; taught(S.role, 1); const U = S.ui; U.learn.remove(); U.root.classList.remove('learn'); for (const f of U.root.querySelectorAll('.finger')) f.remove(); for (const b of [U.brake, U.horn, U.duck]) b?.classList.remove('now', 'on'); S.keys = {}; S.ptr = null; S.brakeBtn = false; S.tapT = 0; S.vx = 0; S.x = lx(1); S.L = null; S.mode = 'howto'; go(); }
+  function go() { if (!S || S.mode !== 'howto') return; taught(S.role, 1); S.mode = 'ride'; const c = S.ui.card; c.onclick = null; c.className = 'layer'; c.innerHTML = ''; S.ui.root.classList.remove('wait'); sfx('tuk'); S.snd.horn(); if (S.role === 'passenger') say(S.text.start || BRO.start, 3); else pop(T.go); }
   function haunt(s) { s.fog.color.set('#23403a'); s.fog.density = .034; s.background.set('#1b322e'); for (const o of s.children) { if (o.isHemisphereLight) { o.color.set('#6f9a98'); o.groundColor.set('#22302a'); } else if (o.isDirectionalLight) o.color.set('#9fc4bd'); else if (o.renderOrder === -10) o.material.color.setRGB(1.5, 4.4, 3.8); } } // three in the morning: same street, colder and foggier
   function stop() { if (!S) return; bind(false); S.snd.close(); S.ui.root.remove(); S.W.dispose(); S = null; api.active = false; }
   function finish(res) { const cb = S?.onDone; if (!S || S.done) return; S.done = true; stop(); cb?.(res); }
@@ -159,22 +184,24 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
   /* ---------- input ---------- */
   const key = (e, d) => {
     if (!S) return; const k = /^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : (e.key || '').toLowerCase(); if (k === 'escape') { if (d && !e.repeat) setPaused(!S.paused); e.stopImmediatePropagation(); e.preventDefault(); return; }
-    if (S.paused || e.metaKey || e.ctrlKey) return; const n = { a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r', s: 'd', arrowdown: 'd', ' ': 'd' }[k]; if (n) { S.keys[n] = d; if (d && !e.repeat && n !== 'd' && S.mode === 'ride') tap(n === 'l' ? -1 : 1); if (k !== 'a' && k !== 's' && k !== 'd') e.preventDefault(); }
+    if (S.paused || e.metaKey || e.ctrlKey) return; const n = { a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r', s: 'd', arrowdown: 'd', ' ': 'd' }[k]; if (n) { S.keys[n] = d; if (d && !e.repeat && n !== 'd' && moving()) tap(n === 'l' ? -1 : 1); if (k !== 'a' && k !== 's' && k !== 'd') e.preventDefault(); }
     if (!d || e.repeat) return;
-    if (S.mode === 'howto' && (k === ' ' || k === 'enter')) { e.preventDefault(); return go(); }
+    const fb = S.mode === 'howto' && (k === ' ' || k === 'enter') && e.target.closest?.('.how button'); if (fb) { e.preventDefault(); return fb.click(); }
+    if (S.mode === 'howto' && (k === ' ' || k === 'enter')) { e.preventDefault(); return taught(S.role) ? go() : practice(); }
     if (S.ask && +k >= 1 && +k <= S.ask.n) return S.ask.done(+k - 1);
     if (S.photo && (k === ' ' || k === 'enter')) { e.preventDefault(); return S.photo.snap(); }
-    if (n === 'd' && S.role === 'passenger') duck(); if ((k === 'h' || k === 'w') && S.role === 'driver') horn();
+    if (n === 'd') { if (S.role === 'passenger') duck(); else did('brake'); } if ((k === 'h' || k === 'w') && S.role === 'driver') horn();
   };
   const kd = e => key(e, true), ku = e => key(e, false);
   const tap = v => { S.tap = v; S.tapT = .2; }; // even the shortest tap steers for a fifth of a second
-  const pd = e => { if (!S || S.paused || S.mode !== 'ride') return; tap(e.clientX < innerWidth / 2 ? -1 : 1); S.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, v: e.clientX < innerWidth / 2 ? -1 : 1, hold: 1 }; };
+  const moving = () => S.mode === 'ride' || S.mode === 'practice';
+  const pd = e => { if (!S || S.paused || !moving() || S.mode === 'practice' && performance.now() - S.L.t0 < 400) return; tap(e.clientX < innerWidth / 2 ? -1 : 1); S.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, v: e.clientX < innerWidth / 2 ? -1 : 1, hold: 1 }; };
   const pm = e => { const p = S?.ptr; if (!p || p.id !== e.pointerId) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (S.role === 'passenger' && dy > 38 && dy > Math.abs(dx) * 1.2) { duck(); S.tapT = 0; p.y = e.clientY; p.v = 0; p.ducked = 1; } else if (!p.ducked && Math.abs(dx) > 12) { p.drag = 1; S.tapT = 0; p.v = clamp(dx / 30, -1, 1); if (Math.abs(dx) > 34) p.x = e.clientX - Math.sign(dx) * 34; } };
   const pu = e => { if (S?.ptr?.id === e.pointerId) S.ptr = null; }, blur = () => { if (S) { S.keys = {}; S.ptr = null; S.brakeBtn = false; } };
   function bind(on) { const f = on ? 'addEventListener' : 'removeEventListener', r = S.ui.root; window[f]('keydown', kd, true); window[f]('keyup', ku, true); window[f]('blur', blur); window[f]('pointerup', pu); window[f]('pointercancel', pu); r[f]('pointerdown', pd); r[f]('pointermove', pm); }
-  function duck() { if (S.mode === 'ride' && S.duckT <= .25) { S.duckT = .95; S.snd.whoosh(); } }
+  function duck() { if (moving() && S.duckT <= .25) { S.duckT = .95; S.snd.whoosh(); } }
   function horn() {
-    if (!S || S.paused || S.mode !== 'ride' || S.hornCd > 0) return; S.hornCd = .35; S.snd.horn(); S.hop = 1; S.ui.horn?.classList.remove('hit'); void S.ui.horn?.offsetWidth; S.ui.horn?.classList.add('hit');
+    if (!S || S.paused || !moving() || S.hornCd > 0) return; S.hornCd = .35; did('horn'); S.snd.horn(); S.hop = 1; S.ui.horn?.classList.remove('hit'); void S.ui.horn?.offsetWidth; S.ui.horn?.classList.add('hit');
     for (const h of S.live) { const g = h.s - S.dist; if (h.shoo || g < 1 || g > 34 || Math.abs((h.x ?? h.lane) - S.x) > 3.4 || !SHOO[h.kind]) continue; if (BEAST[h.kind] || ['scooter', 'fridge', 'fisher', 'durian'].includes(h.kind)) { if (!h.said) { h.said = 1; pop(SHOO[h.kind], 'plain', 50, 34); } continue; } h.shoo = 1; if (h.kind === 'cop') { S.snd.whistle(); pop(SHOO.cop, 'plain', 34, 34); continue; } pop(SHOO[h.kind], 'plain', 50, 34); S.money += 1; sfx('click'); }
     const c = S.live.find(h => h.kind === 'cop' && h.s - S.dist > 0 && h.s - S.dist < 34); if (c && !c.w) { c.w = 1; setTimeout(() => S && S.snd.whistle(), 250); }
   }
@@ -186,11 +213,11 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
     const o = h.o = S.W.take(h.kind); h.on = 1; h.t = 0; S.live.push(h); h.x ??= h.lane; o.position.set(h.x, 0, -h.s);
     if (h.kind === 'arrow') o.rotation.z = h.dir < 0 ? Math.PI : 0; if (h.kind === 'arrow' && h.dir < 0) o.position.y = .1;
     if (h.kind === 'door') h.sudden ??= (S.doorN = (S.doorN || 0) + 1) % 2 === 0; // every other door flies open at the last moment
-    if (h.kind === 'blocker') o.rotation.y = .9; if (h.kind === 'cop') { o.position.x = -8.1; o.userData.p.rotation.y = .5; }
+    if (h.kind === 'blocker') o.rotation.y = .9; if (h.kind === 'cop') { o.position.x = -7.7; o.userData.p.rotation.y = .5; }
     if (h.kind === 'mirror') { h.x = h.lane + h.side * .95; o.position.x = h.x; o.scale.x = h.side; }
     if (h.kind === 'puddle' || h.kind === 'pothole' || h.kind === 'stool') { h.x = h.lane + h.side * .42; o.position.x = h.x; }
     if (h.kind === 'laundry') { h.x = h.lane + h.side * .5; o.position.x = h.lane; o.userData.c.position.x = h.side > 0 ? .25 : -.85; o.userData.c.visible = true; o.scale.y = 1; }
-    if (h.kind === 'dog') { h.x = h.lane + h.side * .28; o.rotation.y = h.side > 0 ? 0 : .25; }
+    if (h.kind === 'dog') { h.x = h.lane + h.side * .28; o.rotation.set(1.42, 0, 0); o.position.y = .1; h.yaw = h.side > 0 ? 0 : .25; }
     if (o.userData.setFace) { o.userData.setFace(h.kind === 'vendor' ? 'grin' : 'cool'); o.position.y = 0; }
   }
   function move(h, dt) {
@@ -199,13 +226,13 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
       case 'door': { const s = h.side; if (!h.hp) h.hp = 1; h.open = mix(h.open || 0, h.shoo ? 0 : h.sudden ? +(g < 18) : smooth(30, 15, g), Math.min(1, dt * (h.sudden ? 20 : 12))); if (h.open > .5 && !h.snd) { h.snd = 1; S.snd.bonk(); if (h.sudden) { S.kick = 1; S.shake = Math.max(S.shake, .3); pop(pick(DOORS), 'cross', 50, 24); } } o.userData.leg.visible = !!h.sudden && h.open > .35; o.userData.leg.position.x = mix(-.5, 0, h.open); o.position.set(h.lane + s * 1.2, 0, -h.s - .55); o.scale.x = s; o.userData.p.rotation.y = -h.open * 1.25; h.x = h.lane + s * 1.2 - s * h.open * .55; h.hw = h.open > .4 ? .46 : 0; h.off = h.open < .4; break; }
       case 'tuk': { const k = smooth(32, 13, g); h.x = h.lane + h.side * mix(2.1, .72, k); h.s += 2.6 * dt * on; o.position.set(h.x, Math.abs(Math.sin(t * 20)) * .02, -h.s); o.rotation.y = h.side * (.5 * Math.sin(k * Math.PI)); if (g < 26 && !h.snd) { h.snd = 1; S.snd.farHorn(); } break; }
       case 'vendor': case 'walker': { const k = smooth(36, 8, g), to = h.shoo ? h.side * 1.5 : h.side * .55; h.x = mix(h.x, h.lane + (h.shoo ? to : mix(-h.side * .95, to, k)), Math.min(1, dt * (h.shoo ? 7 : 5))); o.position.set(h.x, Math.abs(Math.sin(h.t * (h.shoo ? 15 : 7))) * .07, -h.s); o.rotation.y = h.side * .7; o.userData.arm.rotation.z = h.shoo || h.hit ? 2.7 : .5 + Math.sin(t * 6) * .25; if ((h.shoo || h.hit) && !h.f) { h.f = 1; o.userData.setFace('shock'); } h.off = h.shoo && Math.abs(h.x - h.lane) > 1; break; }
-      case 'dog': { if (h.shoo || h.hit) { h.run = (h.run || 0) + dt; h.x += h.side * 5 * dt * (h.run < .6); h.off = h.run > .15; o.position.y = Math.abs(Math.sin(h.run * 16)) * .25; } o.position.x = h.x; o.position.z = -h.s; o.userData.t.rotation.z = Math.sin(t * 9) * .5; break; }
+      case 'dog': { if (h.shoo || h.hit) { h.run = (h.run || 0) + dt; h.x += h.side * 5 * dt * (h.run < .6); h.off = h.run > .15; o.rotation.set(1.42 * Math.max(0, 1 - h.run * 9), h.yaw, 0); o.position.y = Math.abs(Math.sin(h.run * 16)) * .25; } o.position.x = h.x; o.position.z = -h.s; o.userData.t.rotation.z = Math.sin(t * (h.run ? 9 : 2.2)) * (h.run ? .5 : .16); break; } // fast asleep on its side until someone honks
       case 'lizard': case 'buffalo': case 'elephant': { // walks out, stops dead in the lane to look at you, then takes its time
         const B = BEAST[h.kind], u = o.userData, m = h.side, t1 = B.from / B.v; if (g < B.see[S.role === 'driver' ? 1 : 0]) h.walk = (h.walk || 0) + dt; const w = h.walk || 0, stare = w > t1 && w < t1 + B.stop, w2 = Math.min(w, t1) + Math.max(0, w - t1 - B.stop), go = w && !stare;
         h.look = mix(h.look || 0, stare ? 1 : 0, 1 - Math.exp(-dt * 6)); h.x = h.lane + m * (B.from - w2 * B.v); h.clear = w2 * B.v > B.from + (HW[h.kind] + .75) || w > 12; const st = go ? w2 * B.step : 0;
         o.position.set(h.x, Math.abs(Math.sin(st)) * .025, -h.s); o.rotation.y = (m > 0 ? Math.PI : 0) + m * h.look * (h.kind === 'lizard' ? .75 : .12); o.rotation.z = Math.sin(st) * .02; u.t.rotation.y = Math.sin(t * (stare ? 3 : 6)) * .4;
-        if (u.h) { u.h.rotation.y = m * h.look * 1.05; u.h.rotation.z = Math.sin(st * .5) * .05 - h.look * .06 + Math.sin(t * 5) * .025 * h.look; u.l.forEach((q, i) => { q.rotation.z = go ? Math.sin(st + (i % 3 ? Math.PI : 0)) * .34 : 0; }); if (u.b) u.b.rotation.y = Math.sin(t * 1.7) * .8; if (u.k) u.k.rotation.z = h.look * (.95 + Math.sin(t * 4) * .15) + Math.sin(t * 2) * .08; if (u.e) u.e.forEach((q, i) => { q.rotation.y = (i ? -1 : 1) * (.25 + Math.sin(t * 2.6) * .22); }); } if (u.tongue) u.tongue.scale.x = .35 + Math.max(0, Math.sin(t * 9)) * (stare ? 1.6 : .7);
-        if (w && !h.snd) { h.snd = 1; if (S.role === 'driver') S.snd.farHorn(); } if (stare && !h.stare) { h.stare = 1; if (h.kind === 'elephant' && S.role === 'driver') { S.tea = Math.max(0, S.tea - 5); S.swing = 1; } if (B.cry) sfx(B.cry); pop(B.stare, 'cross', 50, 24); } break; }
+        if (u.h) { u.h.rotation.y = m * h.look * 1.05; u.h.rotation.z = Math.sin(st * .5) * .05 - h.look * .06 + Math.sin(t * 5) * .025 * h.look; u.l.forEach((q, i) => { q.rotation.z = go ? Math.sin(st + (i % 3 ? Math.PI : 0)) * .34 : 0; }); if (u.b) u.b.rotation.y = Math.sin(t * 1.7) * .8; if (u.k) u.k.rotation.z = h.look * (.95 + Math.sin(t * 4) * .15) + Math.sin(t * 2) * .08; if (u.e) u.e.forEach((q, i) => { q.rotation.y = (i ? -1 : 1) * (.25 + h.look * .75 + Math.sin(t * 2.6) * .22); }); } if (u.tongue) u.tongue.scale.x = .35 + Math.max(0, Math.sin(t * 9)) * (stare ? 1.6 : .7);
+        if (w && !h.snd) { h.snd = 1; if (S.role === 'driver') S.snd.farHorn(); } if (stare && (!h.stare || (h.kind === 'elephant' && !h.sip && g < 6.8))) { h.stare = 1; h.sip = h.kind === 'elephant' && g < 6.8; if (h.sip && S.role === 'driver') { S.tea = Math.max(0, S.tea - 5); S.swing = 1; } if (B.cry) sfx(B.cry); pop(h.kind === 'elephant' && !h.sip ? B.far : B.stare, 'cross', 50, 24); } break; }
       case 'scooter': { if (g < 60 && on) h.s -= 4.5 * dt; h.x = h.lane + h.side * .52 + Math.sin(h.t * 5) * .05; o.position.set(h.x, 0, -h.s); o.rotation.z = Math.sin(h.t * 5) * .12; o.userData.p.userData.arm.rotation.z = 2.6 + Math.sin(t * 12) * .3; if (g < 30 && !h.snd) { h.snd = 1; S.snd.farHorn(); } break; }
       case 'fridge': { if (g < 40 && on) h.s += 2.4 * dt; h.x = h.lane + h.side * .52 + Math.sin(h.t * 3) * .08; o.position.set(h.x, 0, -h.s); o.rotation.z = Math.sin(h.t * 3) * .1; break; }
       case 'durian': { if (g < 36 && on) h.s -= 3 * dt; h.x = h.lane + h.side * (S.role === 'driver' ? .5 : .8); o.position.set(h.x, 0, -h.s); o.userData.d.forEach((q, i) => { q.position.y = .21 + Math.abs(Math.sin(t * (5 + i) + i)) * .22; q.rotation.x = t * 7 + i * 2; }); break; }
@@ -224,7 +251,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
         else { o.rotation.y = m * Math.PI / 2; o.userData.c.rotation.set(Math.sin(t * 11) * .05, 0, Math.sin(t * 7) * .07); o.userData.p.position.set(0, Math.abs(Math.sin(t * 13)) * .08, -1.3); o.userData.p.rotation.y = 0; if (g < 24 && (h.drop = (h.drop || 0) - dt) < 0) { h.drop = .16; S.W.burst(h.x, 1.6, -h.s, ['#e8821e', '#f2a02e', '#7a9a2e'], 3, 3, 4); } }
         break; }
       case 'xfire': { const k = smooth(34, 9, g), big = .55 + k * 1.5; o.rotation.y = h.side > 0 ? Math.PI : 0; o.userData.f.forEach((q, i) => { const p = (t * 1.5 + i * .37) % 1, w = (.3 + .55 * Math.sin(Math.PI * (.25 + p * .72))) * big * (.8 + (i % 3) * .2); q.scale.set(w * (i % 2 ? 1 : -1), w * 1.9, 1); q.position.set(1 + Math.sin(i * 2.4 + t * 4) * .14 * big, .9 + w * .7 + p * big * .55, .1 + Math.cos(i * 1.9) * .1); q.rotation.set(0, -o.rotation.y, Math.sin(i * 3.1 + t * 6) * .22); }); if (g < 13 && !h.snd) { h.snd = 1; S.snd.whoosh(); sfx('soda'); S.W.burst(h.x * .9, 2.4, -h.s, ['#ffd27a', '#ff8a2a', '#ffb347'], 16, 5, 1.6); el('heat ' + (h.x < 0 ? 'l' : 'r')).addEventListener('animationend', e => e.target.remove()); pop(CROSS.fire, 'plain', h.x < 0 ? 28 : 72, 58); } break; }
-      case 'xpail': { o.rotation.y = -h.side * .7; const k = smooth(20, 9, g); o.userData.b.rotation.x = .9 + k * 1.5; o.userData.b.position.z = .35 + k * .3; if (g < 9 && !h.snd) { h.snd = 1; sfx('splash'); S.W.burst(h.x * .7, 1.6, -h.s, ['#9fd4ff', '#ffffff', '#cfeaff'], 24, 5, 2.4); setTimeout(() => { if (S) { lens('water', 1.3); pop(CROSS.pail, 'plain', 50, 34); } }, 260); if (S.role === 'driver') S.ice = Math.min(100, S.ice + 4); } break; }
+      case 'xpail': { o.rotation.y = -h.side * .7; const k = smooth(20, 9, g); o.userData.b.rotation.x = .3 + k * 1.3; o.userData.b.position.z = .4 + k * .06; if (g < 9 && !h.snd) { h.snd = 1; sfx('splash'); S.W.burst(h.x * .7, 1.6, -h.s, ['#9fd4ff', '#ffffff', '#cfeaff'], 24, 5, 2.4); setTimeout(() => { if (S) { lens('water', 1.3); pop(CROSS.pail, 'plain', 50, 34); } }, 260); if (S.role === 'driver') S.ice = Math.min(100, S.ice + 4); } break; }
       case 'xpop': { if (g < 26 && (h.drop = (h.drop || 0) - dt) < 0) { h.drop = .13; h.n = (h.n || 0) + 1; S.W.burst(h.x, 2.2 + Math.random() * 2.4, -h.s, ['#fff1c0', '#ffb347', '#ff5a36'], 5, 2, 1.5); sfx('click'); if (h.n === 2) pop(CROSS.pop, 'plain', h.x < 0 ? 28 : 72, 56); if (h.n % 5 === 1) S.snd.bonk(); } break; }
       case 'sign': o.rotation.z = Math.sin(t * 1.8) * .05; break; case 'plank': o.position.x = h.lane + Math.sin(t * 1.6) * .15; break;
       case 'laundry': o.userData.c.rotation.z = Math.sin(t * 2 + h.s) * .04; break;
@@ -233,7 +260,7 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
     }
   }
   function cross(h) { // the bike reaches the obstacle
-    if (h.kind === 'chat') return; h.done = 1; const B = BEAST[h.kind]; if (B && (S.role === 'passenger' || Math.abs(S.x - h.x) > HW[h.kind] + .22)) { S.combo++; S.best = Math.max(S.best, S.combo); S.money += 9; if (S.role === 'passenger') S.soul = Math.min(100, S.soul + 5); sfx('combo'); return pop(tr(B.win) + ' +฿9', 'good', 50, 42); }
+    if (h.kind === 'chat') return; h.done = 1; const B = BEAST[h.kind]; if (B && (S.role === 'passenger' || Math.abs(S.x - h.x) > HW[h.kind] + .22)) { S.combo++; S.best = Math.max(S.best, S.combo); S.money += 9; if (S.role === 'passenger') S.soul = Math.min(100, S.soul + 5); sfx('combo'); return pop(tr(B.far && !h.sip ? B.bye : B.win) + ' +฿9', 'good', 50, 42); }
     if (h.deco || S.role === 'passenger') return; const big = CROSS.win[h.kind]; if (h.off) { if (big) pop(CROSS.wait, 'plain', 50, 40); return; }
     const d = h.kind === 'xswarm' ? Math.min(...SWARM.map(q => Math.abs(S.x - h.x - h.side * q))) - .8 - .2 : Math.abs(S.x - h.x) - (h.hw || HW[h.kind]) - .22;
     if (big && d >= 0) { if (d > 2.6) return pop(CROSS.wait, 'plain', 50, 40); S.combo++; S.best = Math.max(S.best, S.combo); S.money += 6; S.kick = 1; slowmo(.55); S.snd.whoosh(); sfx('combo'); return pop(tr(big) + ' +฿6', 'good', 50, 42); }
@@ -335,8 +362,8 @@ export function createRide({ THREE, renderer, uiRoot, audio, getLang }) {
       if (g < 44 && !b.told) { b.told = 1; hint(T.stopHere, 3.4); S.ui.hint.classList.add('big'); S.ui.brake.classList.add('now'); sfx('line'); }
       if (g < 42 && !S.set) { S.set = S.W.STOPS[b.key](); S.set.position.z = -b.s; S.W.scene.add(S.set); }
       if (g < 7.2 && (S.v < 1.6 || g < -6.6)) { b.over = g < -6.6; S.ui.brake.classList.remove('now'); S.brakeBtn = false; S.ui.brake.classList.remove('on'); if (b.over) { S.snd.skid(); S.shake = .8; } S.ui.pops.innerHTML = ''; pop(b.over ? STOP.over : STOP.good, b.over ? 'bad' : 'good', 50, 36); if (!b.over) { S.money += 2; sfx('serve'); } return handStart(); }
-      S.vx = mix(S.vx, s * (near4 ? 7.4 : 6.2), 1 - Math.exp(-rdt * (s ? 17 : 13))); S.x += S.vx * mix(dt, rdt, .6); const [lo, hi] = bounds(S.dist + .6); S.scrapeT -= dt;
-      if (S.x < lo || S.x > hi) { const over = S.x < lo ? lo - S.x : S.x - hi; S.x = mix(S.x, clamp(S.x, lo, hi), 1 - Math.exp(-dt * 13)); if (over > .07 && s && S.scrapeT <= 0 && S.v > 5 && over < 1) { S.scrapeT = 1.6; S.combo = 0; S.tea = Math.max(0, S.tea - 2); S.shake = .45; S.snd.skid(); pop(HIT.scrape, 'bad', S.x < lo ? 30 : 70, 50); S.W.burst(S.x + Math.sign(S.x - lo) * .5, 1, -S.dist - .6, ['#ffe36b', '#fff'], 10, 3); } }
+      S.vx = mix(S.vx, s * (near4 ? 7.4 : 6.2), 1 - Math.exp(-rdt * (s ? 17 : 13))); const [lo, hi] = bounds(S.dist + .6); S.scrapeT -= dt; if (S.x < lo + .01) S.vx = Math.max(S.vx, 0); if (S.x > hi - .01) S.vx = Math.min(S.vx, 0); S.x += S.vx * mix(dt, rdt, .6); // leaning on a car does not push you into it
+      if (S.x < lo || S.x > hi) { const over = S.x < lo ? lo - S.x : S.x - hi; S.x += clamp((clamp(S.x, lo, hi) - S.x) * (1 - Math.exp(-dt * 13)), -8 * dt, 8 * dt); if (over > .07 && s && !S.route.X.some(c => Math.abs(S.dist - c) < 13) && S.scrapeT <= 0 && S.v > 5 && over < 1) { S.scrapeT = 1.6; S.combo = 0; S.tea = Math.max(0, S.tea - 2); S.shake = .45; S.snd.skid(); pop(HIT.scrape, 'bad', S.x < lo ? 30 : 70, 50); S.W.burst(S.x + Math.sign(S.x - lo) * .5, 1, -S.dist - .6, ['#ffe36b', '#fff'], 10, 3); } }
       S.roll = mix(S.roll, -S.vx * .05, 1 - Math.exp(-dt * 8)); S.ice = Math.max(0, S.ice - dt * .6);
       const z = S.route.zone; if (S.stopI === 1) { if (!z.kind && S.dist > z.s - 3) enterZone(); else if (z.kind && !z.out && S.dist > z.e) { z.out = 1; S.W.setZone(null); wipe(); S.x = 0; pop(SHORT.done, 'plain', 50, 36); } }
       for (const h of S.live) if (!h.deco && !h.tip && h.s - S.dist < 30) { h.tip = 1; if (!S.seen[h.kind] && TIPS[h.kind]) { S.seen[h.kind] = 1; hint(TIPS[h.kind], 2.1); } } for (const w of S.route.sw) if (!w.tip && w.s - S.dist < 32 && w.s > S.dist) { w.tip = 1; hint(TIPS.sw, 1.7); S.ui[w.b > w.a ? 'cueR' : 'cueL'].classList.add('on'); S.cueOff = 1.5; }
@@ -357,6 +384,7 @@ const lz = S.live.find(h => BEAST[h.kind] && !h.done), wait = lz && lz.s - S.dis
     S.slow = Math.max(0, S.slow - dt); S.ts = mix(S.ts, S.slowAsk ? .3 : S.slow > 0 ? .34 : 1, Math.min(1, dt * 14)); U.root.classList.toggle('slow', S.ts < .6); const w = dt * S.ts; S.time += w;
     S.meT = Math.max(0, (S.meT || 0) - dt); for (const q of S.vq) q.t -= dt; const due = S.vq.findIndex(q => q.t <= 0); if (due >= 0) S.vq.splice(due, 1)[0].fn(); S.hop = Math.max(0, S.hop - dt * 1.7); S.hornCd -= dt; if ((S.sayT -= dt) <= 0) U.say.classList.remove('on'); if ((S.hintT -= dt) <= 0) U.hint.classList.remove('on', 'big'); if (S.cueOff > 0 && (S.cueOff -= dt) <= 0) { U.cueL.classList.remove('on'); U.cueR.classList.remove('on'); }
     if (S.mode === 'howto') { S.warm ??= [...new Set(S.hz.map(h => h.kind))].filter(k => S.W.MAKE[k]); const k = S.warm.pop(); if (k) S.W.give(k, S.W.take(k)); } // build one obstacle a frame while the player reads
+    else if (S.mode === 'practice') practising(dt);
     else if (S.mode === 'ride') ride(w, dt);
     else if (S.mode === 'fin') { if ((S.finT += dt) > 1.2) result(); }
     else if (S.mode === 'hand' || S.mode === 'stars') {
@@ -368,10 +396,10 @@ const lz = S.live.find(h => BEAST[h.kind] && !h.done), wait = lz && lz.s - S.dis
       if (S.mode === 'stars') { S.starT += dt; if (S.starT > 1.1 && S.later) { S.later(); S.later = null; } if (S.starT > Math.max(3.5, S.hold || 0)) nextLeg(); }
     }
     if (!S) return;
-    for (const h of S.hz) { if (!h.on && h.kind !== 'chat' && h.s - S.dist < (h.kind === 'pad' || h.kind === 'arrow' ? 80 : 68) && h.s > S.dist - 2 && (h.kind === 'pad' || S.mode !== 'howto')) spawn(h); if (h.s - S.dist > 90) break; }
+    for (const h of S.hz) { if (!h.on && h.kind !== 'chat' && h.s - S.dist < (h.kind === 'pad' || h.kind === 'arrow' ? 80 : 68) && h.s > S.dist - 2 && (h.kind === 'pad' || S.mode !== 'howto' && S.mode !== 'practice')) spawn(h); if (h.s - S.dist > 90) break; }
     for (let i = S.live.length - 1; i >= 0; i--) { const h = S.live[i]; move(h, w); if (!h.done && h.s - S.dist < .75) cross(h); if (h.s < S.dist - (h.kind === 'pad' ? 9 : 3)) { S.W.give(h.kind, h.o); h.o = null; S.live.splice(i, 1); } }
     if (S.set && S.dist > -S.set.position.z + 12) { S.W.scene.remove(S.set); S.set = null; }
-    const z = S.route.zone, inZ = !!(z?.kind && !z.out); S.W.updateCars(S.dist, S.time, free, S.hop); place(dt); S.W.update(w, S.time, S.dist, S.mode === 'ride' ? S.v : 0, { calm, zone: inZ });
+    const z = S.route.zone, inZ = !!(z?.kind && !z.out); const own = S.live.filter(h => h.kind === 'door').map(h => ({ x: h.lane + h.side * LANE / 2, s: h.s - .3 })); S.W.updateCars(S.dist, S.time, free, S.hop, own); place(dt); S.W.update(w, S.time, S.dist, S.mode === 'ride' ? S.v : 0, { calm, zone: inZ });
     S.snd.engine(S.mode === 'ride' ? S.v * (S.slowAsk ? .5 : 1) : 0, S.mode !== 'result'); if ((S.farT -= dt) <= 0) { S.farT = 1.5 + Math.random() * 3; if (S.mode !== 'result') S.snd.farHorn(); }
     if (!S.order && (S.navT -= dt) <= 0 && (S.mode !== 'ride' || (S.sayT <= 0 && !S.ask && !S.vq.length && !S.endSay))) { S.navT = 9; S.nav++; if (S.mode === 'ride') S.sayT = talk(NAV[S.nav % NAV.length], 'nav'); U.app.querySelector('p').textContent = tr(NAV[S.nav % NAV.length]); } if ((S.phoneT -= dt) <= 0) { S.phoneT = .2; phone(); } hud();
   }
