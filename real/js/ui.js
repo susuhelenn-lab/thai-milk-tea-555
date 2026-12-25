@@ -5,13 +5,17 @@ import { offline } from './offline.js';
 // Only static art goes through innerHTML; every piece of text goes through textContent.
 
 /* =============== art =============== */
-const K = '#2A1438', OR = '#F26B1D', PK = '#FF7FA8', JD = '#0E8F77', CR = '#FFE9B8', YL = '#FFC93C', RD = '#E0293E', SK = '#F3B583';
+const K = '#2a160d', OR = '#F26B1D', PK = '#FF7FA8', JD = '#0E8F77', CR = '#FFE9B8', YL = '#FFC93C', RD = '#E0293E', SK = '#F3B583';
 const ST = `stroke="${K}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"`;
 const LN = `fill="none" ${ST}`;
 // ST sets a default width; a later stroke-width on the same tag wins (HTML parsing would keep the first)
 const lastWidth = s => s.replace(/<[a-z][^>]*>/g, t => (t.match(/ stroke-width="/g) || []).length < 2 ? t : t.replace(/ stroke-width="[^"]*"(?=[^>]* stroke-width=")/g, ''));
 const svg = (vb, body, cls = '') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" focusable="false">${lastWidth(body)}</svg>`;
 const ic = body => svg('0 0 48 48', body, 'tu-ic');
+/* photographs of the real ingredients, one sheet of 7 x 4 */
+const SHEET = 'tea,green,coffee,sala,milk,lime,soda,none,s0,s50,s100,s150,i0,i1,i2,pull,pearl,jelly,cream,bag,lid,thaitea,greentea,limetea,oliang,pinkmilk,redsoda,bin'.split(',');
+const ph = (n, off) => { const i = SHEET.indexOf(n); return i < 0 ? '' : `<i class="tu-ph${off ? ' tu-off0' : ''}${/^(s\d|i\d|none)/.test(n) ? ' tu-pale' : ''}" style="background-position:${(i % 7) / 6 * 100}% ${(i / 7 | 0) / 3 * 100}%"></i>`; };
+const shotOf = (kind, v) => kind === 'sweet' ? ph('s' + v, +v === 0) : kind === 'ice' ? ph({ none: 'i0', less: 'i1', normal: 'i2' }[v], v === 'none') : kind === 'pull' ? ph('pull') : v === 'none' ? ph('none', true) : ph(v);
 
 const cube = (x, y, s = 13, f = '#fff') => `<path d="M${x} ${y + s * .3}l${s * .55}-${s * .3} ${s * .55} ${s * .3}v${s * .62}l-${s * .55} ${s * .3}-${s * .55}-${s * .3}z" fill="${f}" ${ST} stroke-width="2.4"/><path d="M${x} ${y + s * .3}l${s * .55} ${s * .28} ${s * .55}-${s * .28}M${x + s * .55} ${y + s * .58}v${s * .62}" fill="none" ${ST} stroke-width="1.8"/>`;
 const strike = `<path d="M9 39L39 9" fill="none" stroke="${RD}" stroke-width="5" stroke-linecap="round"/>`;
@@ -48,13 +52,13 @@ const art = {
   check: () => `<path d="M8 26l11 12L41 8" fill="none" stroke="${JD}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`,
   cross: () => `<path d="M10 10l28 28M38 11L11 37" fill="none" stroke="${RD}" stroke-width="8" stroke-linecap="round"/>`,
   pause: () => `<path d="M15 11v26M33 11v26" stroke="${CR}" stroke-width="9" stroke-linecap="round"/>`,
-  sound: on => `<path d="M6 18h8l11-9v30l-11-9H6z" fill="${CR}" ${ST}/>` + (on ? `<path d="M31 17q5 7 0 14M37 11q9 13 0 26" fill="none" stroke="${CR}" stroke-width="4" stroke-linecap="round"/>` : `<path d="M32 18l11 12M43 18L32 30" stroke="${PK}" stroke-width="5" stroke-linecap="round"/>`),
-  book: () => `<path d="M7 9h34v31H7z" fill="${CR}" ${ST}/><path d="M13 15h22v13H13z" fill="${PK}" ${ST} stroke-width="2"/><path d="M13 28l8-7 6 5 4-3 4 5M14 34h14" ${LN} stroke-width="2.4"/>`,
+  sound: on => `<path d="M6 18h8l11-9v30l-11-9H6z" fill="${CR}" ${ST}/>` + (on ? `<path d="M31 17q5 7 0 14M37 11q9 13 0 26" fill="none" stroke="${CR}" stroke-width="4" stroke-linecap="round"/>` : `<path d="M32 18l11 12M43 18L32 30" stroke="${CR}" stroke-width="5" stroke-linecap="round"/>`),
+  book: () => `<path d="M8 10h32v29H8zM8 32l10-10 8 8 5-4 9 8" fill="none" stroke="${CR}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="31" cy="18" r="3" fill="${CR}"/>`,
   gear: () => `<path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4.3 4.3M31.7 31.7L36 36M36 12l-4.3 4.3M16.3 31.7L12 36" stroke="${CR}" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="9" fill="none" stroke="${CR}" stroke-width="5"/>`,
   help: () => `<path d="M15 17q0-9 9-9t9 8q0 5-5 8-4 2-4 7" fill="none" stroke="${CR}" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="40" r="3.8" fill="${CR}"/>`,
   moto: () => `<circle cx="11" cy="35" r="7.5" fill="${CR}" ${ST}/><circle cx="38" cy="35" r="7.5" fill="${CR}" ${ST}/><path d="M11 35l6-12h13l6 4 2 8M17 23l-6-2M31 24l-1-11h6" ${LN}/><path d="M13 23q8-7 17 1l-2 10h-9z" fill="${YL}" ${ST}/>`,
   star: () => `<path d="M24 4l6 13 14 1.6-10.5 9.5L36.5 42 24 35 11.5 42l3-13.9L4 18.6 18 17z" fill="${YL}" ${ST}/>`,
-  lock: () => `<path d="M14 22v-7q0-9 10-9t10 9v7" ${LN} stroke-width="5"/><path d="M9 21h30v22H9z" fill="${YL}" ${ST}/><circle cx="24" cy="31" r="3" fill="${K}"/>`,
+  lock: () => `<path d="M14 22v-7q0-9 10-9t10 9v7" fill="none" stroke="#b98838" stroke-width="4"/><path d="M10 21h28v21H10z" fill="#e6b868"/><circle cx="24" cy="31" r="3" fill="${K}"/>`,
   eye: () => `<path d="M4 24Q24 4 44 24 24 44 4 24z" fill="#fff" ${ST}/><circle cx="24" cy="24" r="7" fill="${K}"/>`
 };
 
@@ -77,47 +81,18 @@ const FACE = {
   cat: `<path d="M9 22L8 6l11 7h10l11-7-1 16q3 20-15 20T9 22z" fill="#F59A3C" ${ST}/><path d="M24 13v7M18 14l1 5M30 14l-1 5" stroke="#B85A12" stroke-width="3" stroke-linecap="round"/><path d="M14 27q3-4 6 0M28 27q3-4 6 0M24 31q-3 5-7 2M24 31q3 5 7 2M4 29l7 1M44 29l-7 1" ${LN} stroke-width="2.4"/>`,
   me: `${head('#F7C9A0')}<path d="M9 25Q8 8 24 8t15 17l-7-7-6 3-7-3z" fill="#5B3420" ${ST}/><path d="M14 26l6 2-6 2M34 26l-6 2 6 2" ${LN} stroke-width="2.4"/><path d="M19 36q5-3 10 0" ${LN} stroke-width="2.4"/><path d="M13 32v6M35 32v6" stroke="#55C3EE" stroke-width="3" stroke-linecap="round"/>`
 };
-const face = t => `<img class="tu-face" src="img/p_${FACE[t] || /^(nak|pret|kuman)$/.test(t) ? t : 'student'}.jpg" alt="" draggable="false" decoding="async">`;
+const face = t => `<img class="tu-face" src="img/p_${FACE[t] || /^(nak|pret|kuman|m[0-4])$/.test(t) ? t : 'student'}.jpg" alt="" draggable="false" decoding="async">`;
 
 /* big chat stickers */
 const word = (t, x, y, s, f, r = 0, sw = 9) => `<text x="${x}" y="${y}" transform="rotate(${r} ${x} ${y})" font-size="${s}" text-anchor="middle" class="tu-word" fill="${f}" stroke="${K}" stroke-width="${sw}">${t}</text>`;
-const catBig = (x, y, s, extra = '') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M44 62q26 4 20-18" fill="none" stroke="${K}" stroke-width="13" stroke-linecap="round"/><path d="M44 62q26 4 20-18" fill="none" stroke="#F59A3C" stroke-width="7" stroke-linecap="round"/><path d="M8 72q-4-34 22-34t22 34z" fill="#F59A3C" ${ST}/><path d="M20 72q-2-20 10-20t10 20z" fill="#FFE2B8"/>${extra}<path d="M4 20L3-4l15 10h24L57-4l-1 24q4 28-26 28T4 20z" fill="#F59A3C" ${ST}/><path d="M30 6v9M21 7l2 8M39 7l-2 8" stroke="#B85A12" stroke-width="4" stroke-linecap="round"/><path d="M12 25q5-7 10 0M38 25q5-7 10 0M-4 30l11 1M64 30l-11 1" ${LN}/><path d="M23 33h14q-1 9-7 9t-7-9z" fill="${RD}" ${ST}/></g>`;
-const bloom = kind => kind === 'lotus' ? `<g fill="${PK}" ${ST} stroke-width="4"><path d="M80 78Q36 78 34 42q28 2 46 36zM80 78q44 0 46-36-28 2-46 36z"/><path d="M80 80Q48 56 58 22q22 14 22 58zM80 80q32-24 22-58-22 14-22 58z"/><path d="M80 80Q62 44 80 12q18 32 0 68z" fill="#FFC2D6"/></g>`
-  : kind === 'sun' ? `<g fill="${YL}" ${ST} stroke-width="4">${Array.from({ length: 12 }, (_, i) => `<ellipse cx="80" cy="18" rx="8" ry="14" transform="rotate(${i * 30} 80 48)"/>`).join('')}</g><circle cx="80" cy="48" r="20" fill="#7A4323" ${ST} stroke-width="4"/><path d="M71 45q3-4 6 0M83 45q3-4 6 0M73 53q7 8 14 0" fill="none" stroke="${CR}" stroke-width="3" stroke-linecap="round"/>`
-  : `<path d="M42 46q-4-30 38-34 42 4 38 34-4 36-38 36T42 46z" fill="${RD}" ${ST} stroke-width="4"/><path d="M60 42q4-18 22-18t20 18q-2 18-20 18T66 44q2-10 15-10t12 10-12 8" fill="none" stroke="#FFC2C9" stroke-width="5" stroke-linecap="round"/>`;
+const stk = (n, w, inner = '') => svg(`0 0 ${w} 360`, `<image href="img/sk_${n}.webp" width="${w}" height="360"/>${inner}`, 'tu-stk'), tear = (x, y) => `<path class="tu-tear" d="M${x} ${y}q-17 24 0 34 17-10 0-34z" fill="#7fdcff" stroke="#fff" stroke-width="4"/>`;
 const stickers = {
-  boss: () => svg('0 0 160 140', `<g transform="translate(34 12) scale(1.9)">${FACE.boss}</g><path d="M24 138q2-34 36-36h40q34 2 36 36z" fill="${PK}" ${ST}/><path d="M118 112q22-16 18-44" fill="none" stroke="${K}" stroke-width="18" stroke-linecap="round"/><path d="M118 112q22-16 18-44" fill="none" stroke="${SK}" stroke-width="12" stroke-linecap="round"/><circle cx="136" cy="62" r="11" fill="${SK}" ${ST}/>${word('สู้ๆ!', 56, 132, 34, YL, -6)}`, 'tu-stk'),
-  bank: () => svg('0 0 160 140', `<path d="M14 18v108M146 18v108" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M14 40Q80 134 146 40q-18 62-66 62T14 40z" fill="${JD}" ${ST}/><g transform="rotate(-14 60 60) translate(32 22) scale(1.35)">${FACE.bank}</g><path d="M96 74l34-20" stroke="${K}" stroke-width="15" stroke-linecap="round"/><path d="M96 74l34-20" stroke="${SK}" stroke-width="9" stroke-linecap="round"/><path d="M124 42l14 20" stroke="${RD}" stroke-width="9" stroke-linecap="round"/>${word('Z', 100, 34, 22, '#fff', 8, 6)}${word('z', 118, 22, 16, '#fff', 12, 5)}${word('แป๊บนึง', 80, 132, 30, CR, -3)}`, 'tu-stk'),
-  flower: kind => svg('0 0 160 140', `<path d="M0 0h160v140H0z" fill="#BFE9F5"/><path d="M0 92q80-26 160 0v48H0z" fill="#A8E05F"/><path d="M80 78v52M80 112q-30 0-34-22 28-2 34 22zM80 104q28-2 32-22-28-2-32 22z" fill="${JD}" ${ST} stroke-width="4"/>${bloom(kind)}<g fill="${YL}"><path d="M20 24l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM140 58l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>`, 'tu-stk'),
-  cat: () => svg('0 0 160 140', `${catBig(46, 36, 1.1)}${word('5', 26, 50, 40, PK, -18)}${word('5', 136, 44, 46, YL, 14)}${word('5', 142, 96, 34, OR, -8)}`, 'tu-stk'),
-  me: () => svg('0 0 160 140', `<g transform="translate(58 18) scale(2.1)">${art.cup(OR)}</g><path d="M86 72l10 4-10 4M124 72l-10 4 10 4" ${LN}/><path d="M98 92q7-6 14 0" ${LN}/><path d="M88 84q-14 18-12 46M122 84q14 18 12 46" fill="none" stroke="#55C3EE" stroke-width="8" stroke-linecap="round"/>${word('55', 34, 96, 46, '#8FD8EA', -10)}`, 'tu-stk')
+  boss: () => stk('boss', 480, word('สู้ๆ!', 104, 118, 92, YL, -9, 20)),
+  bank: () => stk('bank', 440, word('แป๊บนึง', 150, 76, 66, YL, -6, 18) + word('z', 330, 92, 58, '#fff', 8, 16) + word('Z', 378, 60, 78, '#fff', 12, 18)),
+  flower: kind => stk(kind, 440),
+  cat: () => stk('cat', 340, word('๕๕๕', 170, 340, 92, YL, -4, 20)),
+  me: () => stk('me', 380, tear(166, 128) + tear(214, 128) + word('ฮือ…', 72, 92, 72, '#8FD8EA', -10, 18))
 };
-
-/* =============== title logo: every glyph is a hand-laid rubber-tube stroke =============== */
-const G5 = ['M108 10C106 28 92 37 66 37 34 37 14 54 14 77c0 21 16 31 38 31h54', 'M48 106C43 84 55 67 74 67c17 0 17 20 2 19', 'M86 34C72 32 70 12 56 12c-11 0-11 15 0 15 5 0 9-2 12-4'];
-const GTAI = ['M28 22h64', 'M34 38h52', 'M14 55h92', 'M60 8C57 40 42 68 12 84', 'M70 57c8 13 20 22 37 27', 'M60 72v32q0 8-10 5', 'M38 82l9 7', 'M47 96l-16 10', 'M84 80l-11 8', 'M72 94l17 12'];
-const GNAI = ['M33 10C29 40 22 60 17 69c14 8 27 20 35 35', 'M50 38C48 68 36 92 9 106', 'M6 40h52', 'M64 18h36c-2 14-6 25-10 35h17c0 22-2 40-8 48q-5 6-16 1', 'M78 18c2 42-4 70-20 88'];
-function logo() {
-  const tube = (ds, w, c, o = '') => `<g fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}>${ds.map(d => `<path d="${d}"/>`).join('')}</g>`;
-  const glyph = (ds, w, c, hi) => tube(ds, w + 12, K, 'transform="translate(3 5)"') + tube(ds, w + 11, K) + (hi ? tube(ds, w + 5, '#fff') : '') + tube(ds, w, c) + (!hi ? '' : tube(ds, w * .2, hi, `transform="translate(${-w * .2} ${-w * .24})" opacity=".85"`));
-  const put = (x, y, s, r, inner, cls = '') => `<g transform="translate(${x} ${y}) rotate(${r} ${60 * s} ${60 * s}) scale(${s})"><g class="${cls}">${inner}</g></g>`;
-  const scallop = Array.from({ length: 9 }, (_, i) => `<path d="M${40 + i * 56} 34h56v22q0 22-28 22t-28-22z" fill="${i % 2 ? '#FFF6E0' : RD}" ${ST} stroke-width="5"/>`).join('');
-  const bulbs = Array.from({ length: 8 }, (_, i) => `<circle cx="${68 + i * 56}" cy="${88 + (i % 2) * 3}" r="7" fill="${YL}" stroke="${K}" stroke-width="4" class="tu-bulb" style="animation-delay:${-i * .23}s"/>`).join('');
-  return svg('0 0 620 428', `
-    <path d="M34 22h514l10 14H24z" fill="${JD}" ${ST} stroke-width="5"/>
-    <path d="M52 70h476v200H52z" fill="${K}"/><path d="M62 70h456v190H62z" fill="none" stroke="${YL}" stroke-width="3"/>
-    ${scallop}${bulbs}
-    ${put(100, 98, 1.14, -4, glyph(GTAI, 9, YL))}${put(250, 99, 1.14, 4, glyph(GNAI, 10.5, '#FFF6E0'))}
-    <path class="tu-stream" d="M372 218C436 196 452 160 486 152c48-10 60 40 58 148" fill="none" stroke="${K}" stroke-width="24" stroke-linecap="round"/>
-    <path d="M372 218C436 196 452 160 486 152c48-10 60 40 58 148" fill="none" stroke="${OR}" stroke-width="13" stroke-linecap="round"/>
-    <path class="tu-flow" d="M372 218C436 196 452 160 486 152c48-10 60 40 58 148" fill="none" stroke="#FFC08A" stroke-width="4" stroke-linecap="round" stroke-dasharray="26 30"/>
-    ${put(14, 246, 1.46, -9, glyph(G5, 21, PK, '#FFE1EA'), 'tu-ha')}${put(170, 254, 1.46, 3, glyph(G5, 21, OR, '#FFD3A8'), 'tu-ha tu-ha2')}${put(326, 244, 1.46, 10, glyph(G5, 21, PK, '#FFE1EA'), 'tu-ha tu-ha3')}
-    <g transform="translate(0 30)"><path d="M520 284q-40 28-34 72 4 34 58 34t58-34q6-44-34-72z" fill="#FFB469" ${ST} stroke-width="6"/><path d="M490 330q54 16 108 0 4 10 4 26-4 34-58 34t-58-34q0-14 4-26z" fill="${OR}"/>
-    <path d="M520 284q-40 28-34 72 4 34 58 34t58-34q6-44-34-72z" ${LN} stroke-width="6"/>
-    <path d="M520 284q-12-18-24-26 14 2 22-4 10 6 18 0 10 6 20 0 10 6 24 2-12 10-22 28z" fill="#fff" ${ST} stroke-width="6"/><path d="M516 286h58M517 294h56" stroke="${RD}" stroke-width="6" stroke-linecap="round"/>
-    <path d="M520 344l12 5-12 5M568 344l-12 5 12 5" ${LN} stroke-width="5"/><path d="M533 362h22q-2 13-11 13t-11-13z" fill="${RD}" ${ST} stroke-width="5"/>
-    <path d="M504 352q-12 12-4 18 8-4 4-18zM584 352q12 12 4 18-8-4-4-18z" fill="#8FD8EA" ${ST} stroke-width="4"/></g>`, 'tu-logo');
-}
 
 /* =============== ending postcards =============== */
 const postcard = id => photo('end_' + id, 'tu-post');
@@ -188,9 +163,9 @@ export function createUI(root, data = {}, handlers = {}) {
   const money = el('tu-money'), goal = el('tu-goal'), bar = el('tu-barfill'), nightTag = txt('tu-nighttag', ''), served = el('tu-servedn'), starFill = el('tu-starfill');
   const stars5 = Array.from({ length: 5 }, () => ic(art.star())).join('');
   const starBox = pic('tu-stars', stars5); starFill.innerHTML = stars5; starBox.append(starFill);
-  const board = el('tu-board', nightTag, el('tu-cash', money, goal), el('tu-bar', bar), el('tu-row', starBox, el('tu-served', pic('tu-mini', ic(art.cup(OR))), served)));
+  const board = el('tu-board', nightTag, el('tu-cash', money, goal), el('tu-bar', bar), el('tu-row', starBox, el('tu-served', pic('tu-mini', ph('lid')), served)));
   // calm meter: an iced-drink bag that drains as you lose your cool
-  const heart = pic('tu-heart', svg('0 0 60 84', `<defs><clipPath id="tu-hc"><path d="M22 24Q4 38 6 58q2 22 24 22t24-22q2-20-16-34z"/></clipPath></defs><path d="M22 24Q4 38 6 58q2 22 24 22t24-22q2-20-16-34z" fill="#fff" fill-opacity=".85"/><g clip-path="url(#tu-hc)"><g class="tu-hfill"><path d="M-30 0q10-5 20 0t20 0 20 0 20 0 20 0 20 0v70H-30z" fill="#4CC9E8"/></g></g><path d="M22 24Q4 38 6 58q2 22 24 22t24-22q2-20-16-34z" ${LN}/><path d="M22 24Q16 14 10 10q7 1 11-2 5 3 9 0 5 3 9 0 5 3 12 2-7 6-13 14z" fill="#fff" ${ST}/><path d="M21 24h18M21 28h18" stroke="${RD}" stroke-width="3.5" stroke-linecap="round"/><path d="M34 20L44 2" ${LN} stroke-width="4"/>`));
+  const heart = pic('tu-heart', svg('0 0 60 84', `<defs><clipPath id="tu-hc"><path d="M22 24Q4 38 6 58q2 22 24 22t24-22q2-20-16-34z"/></clipPath><linearGradient id="tu-hw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b86ad"/><stop offset=".35" stop-color="#63d3ea"/><stop offset=".7" stop-color="#38b0d2"/><stop offset="1" stop-color="#146f94"/></linearGradient><linearGradient id="tu-hp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient></defs><path d="M34 22L45 1" stroke="#d63a35" stroke-width="4.500" stroke-linecap="round"/><path d="M35.500 19L44 3" stroke="#ff9d8f" stroke-width="1.200" stroke-linecap="round"/><path d="M22 24Q4 38 6 58q2 22 24 22t24-22q2-20-16-34z" fill="#dff3f8" fill-opacity=".34"/><g clip-path="url(#tu-hc)"><g class="tu-hfill"><path d="M-30 0q10-5 20 0t20 0 20 0 20 0 20 0 20 0v70H-30z" fill="url(#tu-hw)"/></g><path d="M4 24h52v58H4z" fill="url(#tu-hp)"/></g><path d="M13 44q-3 13 2 24" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3.500" stroke-linecap="round"/><path d="M47 40q5 9 3 19" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/><path d="M22 24Q4 38 6 58q2 22 24 22t24-22q2-20-16-34z" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.200"/><path d="M22 24Q16 14 10 9q7 1 11-2 5 3 9 0 5 3 9 0 5 3 12 2-7 6-13 15z" fill="#eefafd" fill-opacity=".72" stroke="#fff" stroke-opacity=".8"/><path d="M17 11l8 12M25 9l3 14M36 9l-4 14M44 11l-8 12" stroke="#8fc4d6" stroke-width="1" fill="none"/><path d="M21 23.500h18M20.500 26.500h19" stroke="#c5231f" stroke-width="2.600" stroke-linecap="round"/>`));
   const hFill = heart.querySelector('.tu-hfill'), hNum = el('tu-hnum'), hLab = txt('tu-hlab', L('heart')); heart.append(hNum, hLab);
   const clockN = el('tu-clockn'), clock = el('tu-clock', pic('tu-dial', svg('0 0 48 48', `<circle cx="24" cy="26" r="18" fill="${CR}" ${ST}/><path d="M14 6L6 13M34 6l8 7" ${LN} stroke-width="5"/><path class="tu-pie" d="" fill="${OR}"/><path d="M24 26V15M24 26l6 4" ${LN}/>`)), clockN);
   const pie = clock.querySelector('.tu-pie');
@@ -200,7 +175,7 @@ export function createUI(root, data = {}, handlers = {}) {
   const bankBtn = btn('tu-bank', L('call_bank'), () => handlers.callBank?.(), face('bank'));
   const laughBtn = btn('tu-laughbtn', null, () => { replay(laughBtn, 'tu-jolt'); handlers.laugh?.(); }, svg('0 0 100 100', `<path d="${burst(50, 50, 48, 37, 16)}" fill="${YL}" ${ST} stroke-width="4"/>`));
   laughBtn.append(Object.assign(el('tu-laught'), { textContent: '๕๕๕' }), txt('tu-laughs', { zh: '連點大笑', th: 'กดรัวๆ ขำ' })); laughBtn._aria = L('laugh');
-  const trashBtn = btn('tu-trashbtn', L('trash'), () => handlers.trash?.(), ic(art.trash()));
+  const trashBtn = btn('tu-trashbtn', L('trash'), () => handlers.trash?.(), ph('bin'));
   hudEl.append(el('tu-tl', board, heart), el('tu-tr', clock, pauseBtn), rope, orders, combo, el('tu-bl', bankBtn), el('tu-br', trashBtn, laughBtn));
 
   function burst(cx, cy, r1, r2, n) { let d = ''; for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - Math.PI / 2, r = i % 2 ? r2 : r1; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r).toFixed(1) + ' ' + (cy + Math.sin(a) * r).toFixed(1); } return d + 'z'; }
@@ -228,34 +203,34 @@ export function createUI(root, data = {}, handlers = {}) {
   }
 
   /* ---------- order slips ---------- */
-  const slips = new Map(); let cup = null, orderList = [];
+  const slips = new Map(); let trayStage = '', cup = null, orderList = [];
   const short = {
     sweet: v => v + '%', ice: v => O.ice[v], topping: v => O.topping[v], pack: v => O.pack[v]
   };
   // null = not yet, true = matches, false = wrong
   function stepState(o, k) {
     if (!cup) return null;
-    const D = DRINKS[o.drink] || {};
+    const D = DRINKS[o.drink] || {}, done = cup.pulled, is = (v, want, zero) => v == null ? (done ? zero === want : null) : v === want; // a tick appears only for a choice the player has really made
     switch (k) {
-      case 'base': return cup.base == null ? null : cup.base !== D.base ? false : (cup.baseFill ?? 1) >= .8 ? true : null;
-      case 'mix': { const m = cup.mix || null, want = D.mix && D.mix !== 'none' ? D.mix : null; return m === want ? (want ? true : cup.base ? true : null) : m ? false : null; }
-      case 'sweet': return cup.sweet == null ? (o.sweet === 0 && cup.base ? true : null) : +cup.sweet === +o.sweet;
+      case 'base': return cup.base == null ? null : cup.base === D.base;
+      case 'mix': return is(cup.mix, D.mix || 'none', 'none');
+      case 'sweet': return is(cup.sweet == null ? null : +cup.sweet, +o.sweet, 0);
       case 'pull': return cup.pulled ? true : null;
       case 'pack': return cup.pack == null ? null : cup.pack === o.pack;
-      default: return cup[k] == null || (cup[k] === 'none' && o[k] !== 'none') ? (o[k] === 'none' && cup.base ? true : cup[k] === 'none' && k === 'ice' ? false : null) : cup[k] === o[k];
+      default: return is(cup[k], o[k], 'none');
     }
   }
-  const cell = (k, icon, label) => { const c = el('tu-cell', pic('tu-ci', ic(icon)), txt('tu-cl', label)); c._k = k; c.append(pic('tu-mark', '')); return c; };
+  const cell = (k, v, label) => { const c = el('tu-cell', pic('tu-ci', shotOf(k, v)), txt('tu-cl', label)); c._k = k; c.append(pic('tu-mark', '')); return c; };
   function makeSlip(o) {
     const D = DRINKS[o.drink] || {}, s = document.createElement('button'); s.type = 'button'; s.className = 'tu-slip';
     s._cells = [
-      cell('base', art.base(D.base), () => LABELS.station?.[D.base] ?? ''), cell('mix', art.mix(D.mix || 'none'), () => D.mix && D.mix !== 'none' ? LABELS.station?.[D.mix] ?? '' : O.topping.none), cell('pull', art.pull(), O.pull),
-      cell('sweet', art.sweet(+o.sweet), short.sweet(o.sweet)), cell('ice', art.ice(o.ice), short.ice(o.ice)), cell('topping', art.topping(o.topping), short.topping(o.topping)), cell('pack', art.pack(o.pack), short.pack(o.pack))
+      cell('base', D.base, () => LABELS.station?.[D.base] ?? ''), cell('mix', D.mix || 'none', () => D.mix && D.mix !== 'none' ? LABELS.station?.[D.mix] ?? '' : O.topping.none), cell('pull', '', O.pull),
+      cell('sweet', +o.sweet, short.sweet(o.sweet)), cell('ice', o.ice, short.ice(o.ice)), cell('topping', o.topping, short.topping(o.topping)), cell('pack', o.pack, short.pack(o.pack))
     ];
     s._fuse = el('tu-fusefill');
     if (lucky(o, DRINKS)) { const t = el('tu-luck', txt('', LUCK.tag)); t.style.background = TODAY.hex; s.append(t); }
     s.append(el('tu-clip'), el('tu-paper',
-      el('tu-slh', pic('tu-sld', ic(art.cup(D.color || OR))), txt('tu-sln', () => D.name), pic('tu-slf', face(o.type))),
+      el('tu-slh', pic('tu-sld', ph(o.drink) || ic(art.cup(D.color || OR))), txt('tu-sln', () => D.name), pic('tu-slf', face(o.type))),
       el('tu-make', ...s._cells.slice(0, 3)), el('tu-cells', ...s._cells.slice(3)), el('tu-fuse', s._fuse)));
     press(s, () => handlers.selectOrder?.(o.id));
     s.style.setProperty('--tilt', ((String(o.id).charCodeAt(0) * 7 + slips.size * 5) % 5 - 2) * .7 + 'deg');
@@ -277,14 +252,14 @@ export function createUI(root, data = {}, handlers = {}) {
   }
   function markSlip(s, o) {
     for (const c of s._cells) {
-      const st = o.active ? stepState(o, c._k) : null; if (c._st === st) continue; c._st = st;
+      const st = o.active ? stepState(o, c._k) : null; c.classList.toggle('tu-now', !!o.active && c._k === trayStage); if (c._st === st) continue; c._st = st;
       c.classList.toggle('tu-ok', st === true); c.classList.toggle('tu-no', st === false);
       c.lastChild.innerHTML = st === true ? ic(art.check()) : st === false ? ic(art.cross()) : '';
     }
   }
 
   /* ---------- bottom deck ---------- */
-  const live = el('tu-live tu-off'), sub = el('tu-sub tu-off'), choiceBox = el('tu-choice tu-off'), picker = el('tu-picker tu-off'), meter = el('tu-meter tu-off'), hint = el('tu-hint tu-off'), hand = el('tu-hand tu-off'), trayBox = el('tu-picker tu-tray tu-off');
+  const live = el('tu-live tu-off'), sub = el('tu-sub tu-off'), choiceBox = el('tu-choice pan p-say tu-off'), picker = el('tu-picker tu-off'), meter = el('tu-meter tu-off'), hint = el('tu-hint tu-off'), hand = el('tu-hand tu-off'), trayBox = el('tu-picker tu-tray tu-off');
   deckWrap.append(el('tu-deck', live, sub, choiceBox, meter, hint, hand, picker, trayBox));
   const hintIc = pic('tu-hic', ''), hintT = txt('tu-ht', ''); hint.append(hintIc, hintT);
   let hintKey = null;
@@ -297,32 +272,37 @@ export function createUI(root, data = {}, handlers = {}) {
   function setCupInfo(c) {
     cup = c ? { ...c } : null;
     for (const o of orderList) { const s = slips.get(o.id); if (s) markSlip(s, o); }
-    const parts = !c ? [] : [c.base && art.base(c.base), c.mix && c.mix !== 'none' && art.mix(c.mix), c.sweet != null && art.sweet(+c.sweet), c.ice != null && art.ice(c.ice), c.topping && c.topping !== 'none' && art.topping(c.topping), c.pulled && art.pull(), c.pack && art.pack(c.pack)].filter(Boolean);
+    const parts = !c ? [] : [c.base && shotOf('base', c.base), c.mix && c.mix !== 'none' && shotOf('mix', c.mix), c.sweet != null && shotOf('sweet', +c.sweet), c.ice != null && shotOf('ice', c.ice), c.topping && c.topping !== 'none' && shotOf('topping', c.topping), c.pulled && shotOf('pull'), c.pack && shotOf('pack', c.pack)].filter(Boolean);
     const key = !c ? '' : 'c' + parts.join(''); if (key === handKey) return; handKey = key;
-    show(hand, !!c && parts.length > 0); hand.replaceChildren(...parts.map(p => pic('tu-hi', ic(p))));
+    show(hand, !!c && parts.length > 0); hand.replaceChildren(...parts.map(p => pic('tu-hi', p)));
   }
 
   const keyOf = e => /^(Digit|Numpad)\d$/.test(e.code) ? e.code.slice(-1) : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();
-  let trayKeys = null, traySig = '', trayStage = '', trayAt = 0;
-  const trayIcon = (kind, v) => v === 'none' && kind !== 'ice' ? art.topping('none') : v === 'shrine' ? art.mix('soda') : kind === 'serve' ? art.pack('lid') : kind === 'power' ? art.check() : kind === 'pull' ? art.pull() : art[kind](v);
+  let trayKeys = null, traySig = '', trayAt = 0;
+  const CASH = '<rect x="3" y="12" width="42" height="25" rx="3" fill="#8c3f3a" stroke="#2a1512" stroke-width="2.5"/><rect x="7" y="16" width="34" height="17" rx="1.5" fill="none" stroke="#e7b9a0" stroke-width="1.6"/><circle cx="24" cy="24.500" r="6.500" fill="#e7b9a0"/><path d="M11 24.500h4M33 24.500h4" stroke="#e7b9a0" stroke-width="2.500" stroke-linecap="round"/>',
+    LEAF = '<path d="M5 41C6 19 20 6 44 5 43 28 29 41 9 39z" fill="#4f8f45" stroke="#1d3a1c" stroke-width="2.500" stroke-linejoin="round"/><path d="M5 43C14 31 24 20 39 10M16 31l1-11M23 24l0-11M17 31l11 1M24 24l11 0" fill="none" stroke="#bfe0a0" stroke-width="2" stroke-linecap="round"/>';
+  const trayIcon = (kind, v) => v === 'shrine' ? ph('redsoda') : kind === 'serve' ? ph('lid') : kind === 'cash' ? ic(CASH) : kind === 'leaf' ? ic(LEAF) : kind === 'power' ? ic(art.check()) : shotOf(kind, v) || ic(art[kind](v));
+  const other = l => l && l.zh && l.th ? () => T({ zh: l.th, th: '' }) : ''; // the Thai name under the Chinese one, as on a real menu board
   function tray(o, cb) {
     const sig = o ? o.stage + '|' + o.hot + '|' + o.undo + '|' + o.opts.map(x => x[0]) : ''; if (sig === traySig) return; traySig = sig;
-    show(trayBox, !!o); trayKeys = null; if ((o?.stage || '') !== trayStage) { trayStage = o?.stage || ''; trayAt = performance.now(); } if (!o) return;
-    const go = v => { if (performance.now() - trayAt > 200) cb(v); }, row = el('tu-levels', ...o.opts.map(([v, label, kind], i) => {
-      const b = btn('tu-level' + (v === o.hot ? ' tu-want' : ''), null, () => go(v), ic(trayIcon(kind, v)));
-      b.append(txt('tu-lvn', label), Object.assign(el('tu-key'), { textContent: i + 1 })); return b;
+    show(trayBox, !!o); trayKeys = null; if ((o?.stage || '') !== trayStage) { trayStage = o?.stage || ''; trayAt = performance.now(); for (const x of orderList) { const s = slips.get(x.id); if (s) markSlip(s, x); } } if (!o) return;
+    const go = v => { if (performance.now() - trayAt > 120) cb(v); }, row = el('tu-levels', ...o.opts.map(([v, label, kind], i) => {
+      const b = btn('tu-level' + (v === o.hot ? ' tu-want' : ''), null, () => go(v), trayIcon(kind, v));
+      b.append(txt('tu-lvn', label), txt('tu-lvth', other(label)), Object.assign(el('tu-key'), { textContent: i + 1 })); return b;
     }));
     row.classList.toggle('tu-one', o.opts.length < 3);
     const head = el('tu-thead', txt('tu-ptitle', o.title)); if (o.undo) head.append(btn('tu-undo', { zh: '退回', th: 'ย้อน' }, () => go('undo')));
     trayBox.replaceChildren(head, row); trayKeys = n => { if (o.opts[n]) go(o.opts[n][0]); };
   }
+  /** the slip was tapped: show which button below belongs to the step it is on */
+  function flash(v) { const i = traySig.split('|')[3]?.split(',').indexOf(String(v)) ?? -1, b = trayBox.querySelectorAll('.tu-level')[i]; if (b) replay(b, 'tu-flash'); }
   let pickKeys = null;
   function pickLevel(kind, cb) {
     const open = !!kind && !!cb; show(picker, open); deckWrap.classList.toggle('tu-picking', open); picker.replaceChildren(); pickKeys = null; if (!open) return;
     const vals = kind === 'sweet' ? [0, 50, 100, 150] : ['none', 'less', 'normal'];
     const choose = v => { pickLevel(null); cb(v); };
     const row = el('tu-levels', ...vals.map((v, i) => {
-      const b = btn('tu-level', null, () => choose(v), ic(art[kind](v)));
+      const b = btn('tu-level', null, () => choose(v), shotOf(kind, v));
       b.append(txt('tu-lvn', kind === 'sweet' ? v + '%' : O.ice[v]), txt('tu-lvs', () => { const l = LABELS[kind]?.[v], s = T(l); return s.replace(/^\s*\d+\s*%\s*/, '') === T(O.ice[v]) ? '' : s.replace(/^\s*\d+\s*%\s*/, ''); }), Object.assign(el('tu-key'), { textContent: i + 1 })); return b;
     }));
     picker.append(txt('tu-ptitle', kind === 'sweet' ? O.pickSweet : O.pickIce), row); replay(picker, 'tu-pop');
@@ -334,12 +314,12 @@ export function createUI(root, data = {}, handlers = {}) {
   const arc = (a, b) => { let d = ''; for (let i = 0; i <= 14; i++) { const p = a + (b - a) * i / 14; d += (i ? 'L' : 'M') + arcX(p).toFixed(1) + ' ' + arcY(p).toFixed(1); } return d; };
   let meterKind = null, mk = {};
   function buildMeter(kind) {
-    if (meterKind === kind) return; meterKind = kind; show(meter, !!kind); meter.className = 'tu-meter ' + (kind ? 'tu-' + kind : 'tu-off'); meter.replaceChildren(); deckWrap.classList.toggle('tu-metering', !!kind); if (!kind) return;
+    if (meterKind === kind) return; meterKind = kind; show(meter, !!kind); meter.className = 'tu-meter ' + (kind ? 'tu-' + kind : 'tu-off'); meter.replaceChildren(); deckWrap.classList.toggle('tu-metering', !!kind); orders.classList.toggle('tu-fold', kind === 'pull'); if (!kind) return;
     if (kind === 'pull') {
-      meter.append(pic('tu-arc', svg('0 0 360 96', `<path d="${arc(-1, 1)}" fill="none" stroke="${K}" stroke-width="26" stroke-linecap="round"/><path d="${arc(-1, 1)}" fill="none" stroke="#FFF6E0" stroke-width="18" stroke-linecap="round"/><path class="tu-zl" d="${arc(-1, -ZONE)}" fill="none" stroke="${PK}" stroke-width="18" stroke-linecap="round"/><path class="tu-zr" d="${arc(ZONE, 1)}" fill="none" stroke="${PK}" stroke-width="18" stroke-linecap="round"/><path d="M172 58l8-7 8 7" ${LN} opacity=".35"/><g class="tu-mark2"><path d="M-17-19h34l-5 38h-24z" fill="#DCE3EA" ${ST} stroke-width="4"/><path d="M-17-12l-9 4v14l12 4" ${LN} stroke-width="4"/><path class="tu-mt" d="M-13-12h26l-1 8h-24z" fill="${OR}"/></g>`)), txt('tu-mtip', O.pullTip), el('tu-prog', el('tu-progfill')));
+      meter.append(pic('tu-arc', svg('0 0 360 96', `<defs><linearGradient id="tu-pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5a3420"/><stop offset="1" stop-color="#2a160d"/></linearGradient><linearGradient id="tu-ps" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8f979b"/><stop offset=".3" stop-color="#f6f8f9"/><stop offset=".55" stop-color="#b9c0c4"/><stop offset=".8" stop-color="#e4e8ea"/><stop offset="1" stop-color="#7d868a"/></linearGradient></defs><path d="${arc(-1, 1)}" fill="none" stroke="#d9a955" stroke-width="28" stroke-linecap="round"/><path d="${arc(-1, 1)}" fill="none" stroke="#2a160d" stroke-width="25" stroke-linecap="round"/><path d="${arc(-1, 1)}" fill="none" stroke="#6b452e" stroke-width="15" stroke-linecap="round"/><path class="tu-zl" d="${arc(-1, -ZONE)}" fill="none" stroke="#f0a92e" stroke-width="15" stroke-linecap="round"/><path class="tu-zr" d="${arc(ZONE, 1)}" fill="none" stroke="#f0a92e" stroke-width="15" stroke-linecap="round"/><g class="tu-mark2"><ellipse cx="-3" cy="21" rx="17" ry="3" fill="#000" opacity=".3"/><path d="M-16-10q-13 0-13 10t14 9" fill="none" stroke="url(#tu-ps)" stroke-width="4.500" stroke-linecap="round"/><path d="M-17-19h34l-3 37q-14 4-28 0z" fill="url(#tu-ps)" stroke="#5e676b" stroke-width="1"/><path d="M-16.300-9h32.600M-14.600 12h29" stroke="#6f787c" stroke-width="1"/><ellipse cx="0" cy="-19" rx="17" ry="4.500" fill="#8a3a10" stroke="#f3f5f6" stroke-width="2"/><ellipse class="tu-mt" cx="0" cy="-18.500" rx="14" ry="3" fill="#e8853a"/></g>`)), txt('tu-mtip', O.pullTip), el('tu-prog', el('tu-progfill')));
       mk = { m: meter.querySelector('.tu-mark2'), f: meter.querySelector('.tu-progfill'), l: meter.querySelector('.tu-zl'), r: meter.querySelector('.tu-zr'), last: 0 };
     } else {
-      meter.append(pic('tu-twist', svg('0 0 110 110', `<circle cx="55" cy="55" r="46" fill="#FFF6E0" stroke="${K}" stroke-width="14"/><circle cx="55" cy="55" r="46" fill="none" stroke="#FFF6E0" stroke-width="7"/><circle class="tu-ring" cx="55" cy="55" r="46" fill="none" stroke="${RD}" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 55 55)"/><g class="tu-spin"><g transform="translate(26 25) scale(1.2)">${art.pack('bag')}</g></g>`)), txt('tu-mtip', O.packTip));
+      meter.append(pic('tu-twist', svg('0 0 110 110', `<circle cx="55" cy="55" r="46" fill="#fbf1da" stroke="#e6b868" stroke-width="15"/><circle cx="55" cy="55" r="46" fill="none" stroke="#2b160d" stroke-width="12"/><circle class="tu-ring" cx="55" cy="55" r="46" fill="none" stroke="#e6b868" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 55 55)"/>`) + `<div class="tu-spin">${ph('bag')}</div>`), txt('tu-mtip', O.packTip));
       mk = { ring: meter.querySelector('.tu-ring'), spin: meter.querySelector('.tu-spin') };
     }
   }
@@ -353,26 +333,42 @@ export function createUI(root, data = {}, handlers = {}) {
   function packMeter({ active, progress = 0 } = {}) {
     if (!active) { if (meterKind === 'pack') buildMeter(null); return; }
     buildMeter('pack'); const p = Math.max(0, Math.min(1, progress));
-    mk.ring.setAttribute('stroke-dasharray', `${p * 100} 100`); mk.spin.setAttribute('transform', `rotate(${p * 1080} 55 55) scale(1)`);
+    mk.ring.setAttribute('stroke-dasharray', `${p * 100} 100`); mk.spin.style.transform = `rotate(${p * 1080}deg)`;
   }
 
   /* ---------- speech ---------- */
   let ceil = 60, slipBox = [], vw = innerWidth, vh = innerHeight, safeBottom = 120;
   const bub = new Map();
-  function measure() { vw = innerWidth; vh = innerHeight; ceil = vw < 620 ? 92 : 12; slipBox = [...slips.values()].map(s => [s.offsetLeft + orders.offsetLeft, s.offsetLeft + orders.offsetLeft + s.offsetWidth, Math.min(vh * .42, orders.offsetTop + s.offsetHeight + 4)]); for (const n of document.querySelectorAll('.sg-strip,.tu-tl')) { const r = n.getBoundingClientRect(); if (r.width && r.bottom < vh * .5) slipBox.push([r.left, r.right, r.bottom + 4]); } safeBottom = vw < 620 ? 100 : 20; }
+  function measure() { vw = innerWidth; vh = innerHeight; ceil = vw < 620 ? 92 : 12; slipBox = [...slips.values()].map(s => [s.offsetLeft + orders.offsetLeft, s.offsetLeft + orders.offsetLeft + s.offsetWidth, Math.min(vh * .42, orders.offsetTop + s.offsetHeight + 4)]); for (const n of document.querySelectorAll('.sg-strip,.sg-boss,.tu-tl')) { const r = n.getBoundingClientRect(); if (r.width && r.bottom < vh * .5) slipBox.push([r.left, r.right, r.bottom + 4]); } safeBottom = vw < 620 ? 100 : 20; }
   addEventListener('resize', () => { measure(); for (const b of bub.values()) sizeBubble(b); });
   const sizeBubble = b => { b.w = b.n.offsetWidth; b.h = b.n.offsetHeight; placeBubble(b); };
   function bubble(id, text, x, y, seconds = 2.5, low) {
     clearBubble(id); const n = el('tu-bubble', txt('tu-bubt', text)), tail = pic('tu-tail', svg('0 0 30 22', `<path d="M3 0Q12 10 8 20 22 14 26 0z" fill="#FFF6E0"/><path d="M4 1Q12 10 8 20 22 14 25 1" ${LN}/>`));
     n.append(tail); bubbles.append(n); const b = { n, tail, x, y, low, t: setTimeout(() => clearBubble(id, b), seconds * 1000) }; bub.set(id, b); sizeBubble(b);
   }
+  let faces = []; // where every guest's face is right now: [x, top, bottom, half width]
+  const setFaces = l => { faces = l; };
+  /** the free strip of screen at column x, between the slips and the tray */
+  const band = x => { measure(); const t = slipBox.reduce((m, [l, r, d]) => x > l - 20 && x < r + 20 ? Math.max(m, d + 4) : m, 8), d = root.querySelector('.tu-tray'), r = d?.getBoundingClientRect(); return { top: t, bottom: r?.width && r.top > t ? r.top - 4 : vh * .8 }; };
+  /** beside the speaker's head with the tail at the mouth; above it when there is room; never over a face, an order slip or another bubble */
   function placeBubble(b) {
     const off = b.x < -60 || b.x > vw + 60; if (b.off !== off) { b.off = off; b.n.style.visibility = off ? 'hidden' : ''; } if (off) return;
-    const px = Math.max(8, Math.min(vw - b.w - 8, b.x - b.w / 2)); const lid = slipBox.reduce((m, [l, r, y]) => px < r && px + b.w > l ? Math.max(m, y) : m, ceil); let py = Math.max(lid, Math.min(vh - safeBottom - b.h, b.y - b.h - 18));
-    const dn = b.low != null && py > b.y - b.h - 18 + 26; if (dn) py = Math.max(lid, Math.min(vh - safeBottom - b.h, b.low + 12)); if (b.dn !== dn) { b.dn = dn; b.n.classList.toggle('dn', dn); } // no room over the head: speak from the chest, never over the face
-    for (const o of bub.values()) { if (o === b) break; if (!o.off && px < o.px + o.w && px + b.w > o.px && py < o.py + o.h + 10 && py + b.h + 10 > o.py) py = o.py - b.h - 12 >= lid ? o.py - b.h - 12 : o.py + o.h + 14; }
+    const u = b.low != null ? Math.max(30, b.low - b.y) : 90, hw = u * .24 + 8, my = b.y + u * .6, lo = vh - safeBottom;
+    const room = Math.max(b.x - hw - 26, vw - b.x - hw - 26); if (b.low != null && !b.fit && b.w > room) { b.fit = true; b.n.style.maxWidth = Math.max(118, Math.floor(room)) + 'px'; b.n.style.width = 'max-content'; b.w = b.n.offsetWidth; b.h = b.n.offsetHeight; }
+    const clampY = y => Math.max(ceil * .4, Math.min(lo - b.h, y)), opts = [['up', b.x - b.w / 2, b.y - b.h - 14, 0], ['rt', b.x + hw + 16, clampY(my - b.h * .5), cup ? 14 : 6], ['lt', b.x - hw - 16 - b.w, clampY(my - b.h * .5), 8]];
+    let best = null, low = 1e9;
+    for (const [side, x0, y1, base] of opts) {
+      const x = side === 'up' ? Math.max(8, Math.min(vw - b.w - 8, x0)) : x0, lid = slipBox.reduce((m, [l, r, d]) => x < r && x + b.w > l ? Math.max(m, d + 6) : m, 0), y0 = Math.min(Math.max(y1, lid), side === 'up' ? y1 + 10 : Math.max(y1, my + u * .5)); let c = base - (b.side === side ? 26 : 0) + Math.max(0, 8 - x, x + b.w + 8 - vw) * 6 + Math.max(0, 8 - y0) * 6;
+      const hit = (l, t, r, d) => Math.max(0, Math.min(x + b.w, r) - Math.max(x, l)) * Math.max(0, Math.min(y0 + b.h, d) - Math.max(y0, t)) / (b.w * b.h) * 100;
+      for (const [l, r, d] of slipBox) c += hit(l, 0, r, d) * 9; for (const [fx, ft, fd, fw] of faces) c += hit(fx - fw, ft, fx + fw, fd) * 12;
+      for (const o of bub.values()) if (o !== b && !o.off && o.px != null) c += hit(o.px - 6, o.py - 6, o.px + o.w + 6, o.py + o.h + 6) * 5;
+      if (c < low) { low = c; best = [side, x, y0]; }
+    }
+    const jam = low > 170; if (b.jam !== jam) { b.jam = jam; b.n.style.visibility = jam ? 'hidden' : ''; } // no free spot on a tiny screen: the slip already says it all
+    const [side, px, py] = best; if (b.side !== side) { b.side = side; b.n.classList.toggle('rt', side === 'rt'); b.n.classList.toggle('lt', side === 'lt'); b.tail.style.left = b.tail.style.top = ''; }
     if (Math.abs(px - (b.px ?? 1e9)) < .4 && Math.abs(py - (b.py ?? 1e9)) < .4) return;
-    b.px = px; b.py = py; b.n.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`; b.tail.style.left = Math.max(12, Math.min(b.w - 42, b.x - px - 10)).toFixed(0) + 'px';
+    b.px = px; b.py = py; b.n.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+    if (side === 'up') b.tail.style.left = Math.max(12, Math.min(b.w - 34, b.x - px - 11)).toFixed(0) + 'px'; else b.tail.style.top = Math.max(8, Math.min(b.h - 22, my - py - 7)).toFixed(0) + 'px';
   }
   function moveBubble(id, x, y, low) { const b = bub.get(id); if (b) { b.x = x; b.y = y; b.low = low; placeBubble(b); } }
   function clearBubble(id, only) { const b = bub.get(id); if (!b || (only && b !== only)) return; clearTimeout(b.t); b.n.remove(); bub.delete(id); }
@@ -383,15 +379,25 @@ export function createUI(root, data = {}, handlers = {}) {
   function subtitle(who, text, seconds = 3) {
     clearTimeout(subT); if (text == null || text === '') { show(sub, false); return; }
     const f = whoFace(who); sub.replaceChildren(...[f && pic('tu-subf', face(f)), el('tu-subb', who ? txt('tu-subw', () => whoName(who)) : null, txt('tu-subt', text))].filter(Boolean));
-    show(sub, true); replay(sub, 'tu-pop'); subT = setTimeout(() => show(sub, false), seconds * 1000);
+    show(sub, true); placeToasts(); replay(sub, 'tu-pop'); subT = setTimeout(() => show(sub, false), seconds * 1000);
   }
 
   const toasts = layer('tu-toasts');
+  /** toasts take the free row nearest their usual place: never on the subtitle, the hint or the boss bar, and off faces and bubbles when there is room */
+  function placeToasts() {
+    if (!toasts.children.length) return; toasts.style.top = ''; const y0 = toasts.offsetTop, th = toasts.offsetHeight, w = Math.max(...[...toasts.children].map(c => c.offsetWidth)) / 2 + 8, l = vw / 2 - w, r = vw / 2 + w, b = band(vw / 2), taken = [];
+    for (const n of [sub, hint, document.querySelector('.sg-boss')]) { const q = n?.getBoundingClientRect(); if (q?.width && q.left < r && q.right > l) { const m = (q.top + q.bottom) / 2, k = Math.max(q.height, n.offsetHeight) / 2 + 6; taken.push([m - k, m + k, 50]); } }
+    for (const q of bub.values()) if (!q.off && q.px < r && q.px + q.w > l) taken.push([q.py - 4, q.py + q.h + 12, 8]);
+    for (const [x, t, d, hw] of faces) if (x - hw < r && x + hw > l) taken.push([t, d, 5]);
+    for (const s of slipBox) if (s[0] < r - 8 && s[1] > l + 8) taken.push([0, s[2] + 4, 20]); const top = ceil; let best = y0, low = 1e9;
+    for (let y = top; y <= Math.max(top, b.bottom - th); y += 6) { const c = Math.abs(y - y0) / vh * 3 + taken.reduce((m, [a, d, k]) => m + Math.max(0, Math.min(y + th, d) - Math.max(y, a)) / th * k, 0); if (c < low) { low = c; best = y; } }
+    toasts.style.top = best + 'px';
+  }
+  addEventListener('resize', () => requestAnimationFrame(placeToasts));
   function toast(text, kind = 'plain') {
-    toasts.classList.toggle('up', !sub.classList.contains('tu-off'));
-    const n = el('tu-toast tu-k-' + kind, txt('tu-tot', text)); toasts.append(n); while (toasts.children.length > 2) toasts.firstChild.remove();
-    toasts.style.top = ''; const y0 = toasts.offsetTop, th = toasts.offsetHeight, w = n.offsetWidth / 2 + 8, taken = [...bub.values()].filter(b => !b.off && b.px < vw / 2 + w && b.px + b.w > vw / 2 - w).map(b => [b.py, b.py + b.h + 12]); if (!sub.classList.contains('tu-off')) { const r = sub.getBoundingClientRect(); taken.push([r.top - 4, r.bottom + 4]); }
-    const clear = y => !taken.some(([a, b]) => y < b && y + th > a); if (!clear(y0)) for (let d = 14; d < vh * .3; d += 14) { const y = clear(y0 - d) ? y0 - d : clear(y0 + d) && y0 + d + th < vh * .69 ? y0 + d : 0; if (y) { toasts.style.top = y + 'px'; break; } } // never over somebody's words
+    const same = [...toasts.children].find(c => c._k === T(text)); if (same) same.remove(); // the same words are never on screen twice
+    const n = el('tu-toast tu-k-' + kind, txt('tu-tot', text)); n._k = T(text); toasts.append(n); while (toasts.children.length > 2) toasts.firstChild.remove();
+    placeToasts();
     setTimeout(() => n.remove(), 2300);
   }
   function floatText(text, x, y, kind = 'plain') {
@@ -439,7 +445,7 @@ export function createUI(root, data = {}, handlers = {}) {
   }
   function showHelp() {
     const m = modal('tu-dark', 'help'), list = el('tu-helplist', ...HELP.map((h, i) => el('tu-helpi', Object.assign(el('tu-helpn'), { textContent: i + 1 }), txt('tu-helpt', h))));
-    m.append(el('tu-sheet tu-help', txt('tu-h', L('help')), list, btn('tu-pink', L('close'), m.close)));
+    m.append(el('tu-sheet tu-help pan p-tag', txt('tu-h', L('help')), list, btn('tu-pink', L('close'), m.close)));
   }
   function showEndings(ids, onClose) {
     if (ids) unlocked = new Set(ids); const m = modal('tu-dark', 'endings');
@@ -448,7 +454,7 @@ export function createUI(root, data = {}, handlers = {}) {
       c.append(pic('tu-cpic', got ? postcard(e.id) : ic(art.lock())), txt('tu-cname', got ? e.title : O.locked), txt('tu-chint', got ? () => e.stamp ?? '' : e.hint)); return c;
     }));
     const count = el('tu-count'); count.textContent = ENDINGS.filter(e => unlocked.has(e.id)).length + '/' + ENDINGS.length;
-    m.append(el('tu-sheet tu-album', el('tu-hrow', txt('tu-h', L('endings')), count), grid, btn('tu-pink', L('close'), () => { m.close(); onClose?.(); })));
+    m.append(el('tu-sheet tu-album pan p-album', el('tu-hrow', txt('tu-h', L('endings')), count), grid, btn('tu-pink', L('close'), () => { m.close(); onClose?.(); })));
   }
 
   /* settings: plain rows, every change applies at once */
@@ -459,18 +465,18 @@ export function createUI(root, data = {}, handlers = {}) {
     const q = el('tu-seg', ...['auto', 'low', 'high'].map(k => { const b = btn('tu-segb', O['q' + k], () => { setPref('quality', k); mark(); }); b.dataset.q = k; return b; })), mark = () => { for (const b of q.children) { b.classList.toggle('tu-sel', b.dataset.q === prefs.quality); b.setAttribute('aria-pressed', b.dataset.q === prefs.quality); } }; mark();
     const list = el('tu-setlist', slide('music', O.sMusic), slide('voice', O.sVoice), slide('fx', O.sFx), flip('easy', O.sEasy, O.sEasySub), flip('calm', O.sCalm, O.sCalmSub, calm), flip('big', O.sBig), navigator.vibrate && matchMedia('(pointer:coarse)').matches ? flip('buzz', O.sBuzz) : null, row(O.sQual, null, q), row(O.lang, null, langBtn()));
     offline.size().then(mb => { if (!mb || !m.isConnected) return; const b = btn('tu-wood tu-setb', () => T(O.sOffGo).replace('{n}', mb), async () => { if (b._on) return; b._on = true; const say = v => tx(b.querySelector('.tu-bt'), v), ok = await offline.fetchAll(p => say(Math.round(p * 100) + '%')); b._on = false; say(ok ? O.sOffOk : O.sOffBad); b.disabled = ok; }); offline.done().then(ok => { if (ok) { tx(b.querySelector('.tu-bt'), O.sOffOk); b.disabled = true; } }); list.append(row(O.sOff, null, b)); });
-    m.append(el('tu-sheet tu-settings', txt('tu-h', O.settings), list, el('tu-setlinks', btn('tu-link', O.about, showAbout), btn('tu-link', O.sReset, askReset)), btn('tu-pink', L('close'), m.close)));
+    m.append(el('tu-sheet tu-settings pan p-tray', txt('tu-h', O.settings), list, el('tu-setlinks', btn('tu-link', O.about, showAbout), btn('tu-link', O.sReset, askReset)), btn('tu-pink', L('close'), m.close)));
   }
-  function askReset() { const m = modal('tu-dark', 'reset'); m.append(el('tu-sheet', txt('tu-h', O.sReset), txt('tu-setp', O.sResetAsk), el('tu-trow', btn('tu-pink', O.cancel, m.close), btn('tu-wood', O.sResetYes, () => handlers.reset?.())))); }
+  function askReset() { const m = modal('tu-dark', 'reset'); m.append(el('tu-sheet pan p-tray', txt('tu-h', O.sReset), txt('tu-setp', O.sResetAsk), el('tu-trow', btn('tu-pink', O.cancel, m.close), btn('tu-wood', O.sResetYes, () => handlers.reset?.())))); }
   function showAbout() {
     const m = modal('tu-dark', 'about'), a = (href, v) => { const n = document.createElement('a'); n.href = href; n.target = '_blank'; n.rel = 'noopener'; n.className = 'tu-alink'; return tx(n, v); };
-    m.append(el('tu-sheet tu-about', txt('tu-h', O.about), txt('tu-setp', { zh: '人物、店家和故事都是虛構的。鬼故事改編自泰國民間傳說，沒有冒犯的意思。', th: 'ตัวละคร ร้าน และเรื่องราวเป็นเรื่องสมมติ เรื่องผีดัดแปลงจากตำนานพื้นบ้านไทย ไม่มีเจตนาลบหลู่' }), txt('tu-setp', O.safe),
+    m.append(el('tu-sheet tu-about pan p-tray', txt('tu-h', O.about), el('tu-setlist', txt('tu-setp', { zh: '人物、店家和故事都是虛構的。鬼故事改編自泰國民間傳說，沒有冒犯的意思。', th: 'ตัวละคร ร้าน และเรื่องราวเป็นเรื่องสมมติ เรื่องผีดัดแปลงจากตำนานพื้นบ้านไทย ไม่มีเจตนาลบหลู่' }), txt('tu-setp', O.safe),
       txt('tu-setp', { zh: '泰語配音由 AI 語音製作（ElevenLabs），沒有模仿真人。', th: 'เสียงพากย์ไทยสร้างด้วยเสียง AI (ElevenLabs) ไม่ได้เลียนเสียงบุคคลจริง' }),
       txt('tu-setp', { zh: '人物模型：Microsoft Rocketbox（MIT）。3D 引擎：three.js（MIT）。字型：Mitr、IBM Plex Sans Thai、Noto Sans TC、Chiron GoRound TC（SIL OFL）。', th: 'โมเดลตัวละคร: Microsoft Rocketbox (MIT) เอนจิน 3D: three.js (MIT) ฟอนต์: Mitr, IBM Plex Sans Thai, Noto Sans TC, Chiron GoRound TC (SIL OFL)' }),
-      el('tu-setlinks', a('privacy.html', O.privacy), a('people/LICENSE.txt', 'Rocketbox'), a('vendor/three.LICENSE', 'three.js')), btn('tu-pink', L('close'), m.close)));
+      el('tu-setlinks', a('privacy.html', O.privacy), a('people/LICENSE.txt', 'Rocketbox'), a('vendor/three.LICENSE', 'three.js'))), btn('tu-pink', L('close'), m.close)));
   }
   const closeTop = () => { for (const k of ['reset', 'about', 'settings', 'help', 'endings', 'ride']) { const m = modals.querySelector(`[data-m="${k}"]`); if (m) { m.remove(); return true; } } return false; };
-  function lost(go) { const m = modal('tu-dark', 'lost'); m.append(el('tu-sheet', txt('tu-h', O.lostT), txt('tu-setp', O.lostSub), btn('tu-pink tu-big', O.lostGo, go))); }
+  function lost(go) { const m = modal('tu-dark', 'lost'); m.append(el('tu-sheet pan p-tray', txt('tu-h', O.lostT), txt('tu-setp', O.lostSub), btn('tu-pink tu-big', O.lostGo, go))); }
 
   /* title */
   let title = null;
@@ -478,7 +484,7 @@ export function createUI(root, data = {}, handlers = {}) {
     if (ids) unlocked = new Set(ids); hideTitle(); modals.replaceChildren(); title = modal('tu-title', 'title');
     const count = () => T(O.book) + ' ' + unlocked.size + '/' + ENDINGS.length;
     title.append(
-      el('tu-tbrand', Object.assign(el('tu-neon'), { innerHTML: '泰奶<b>๕๕๕</b>' }), txt('tu-tagline', O.tagline)),
+      el('tu-tbrand', el('tu-tplate pan p-sign', txt('tu-hello', { zh: 'สวัสดีค่ะ　歡迎光臨', th: 'สวัสดีค่ะ ยินดีต้อนรับ' }), Object.assign(el('tu-neon'), { innerHTML: '<img class="lg-t" src="img/lg_t.webp" width="578" height="380" alt="泰奶" draggable="false"><b aria-label="๕๕๕">' + [0, 1, 2].map(i => `<img src="img/lg_${i}.webp" width="251" height="250" alt="" draggable="false" style="--i:${i}">`).join('') + '</b>', onpointerdown() { this.classList.remove('lol'); void this.offsetWidth; this.classList.add('lol'); handlers.sfx?.('laugh'); } }), txt('tu-thname', { zh: 'ชาไทย ๕๕๕ · ตลาดนัดกรุงเทพ', th: 'ชาไทย ๕๕๕ · ตลาดนัดกรุงเทพ' })), txt('tu-tagline', O.tagline)),
       el('tu-tmenu', btn('tu-pink tu-big', L('start'), () => handlers.start?.(false)),
         el('tu-tlinks', btn('tu-link', O.traffic, showRide), btn('tu-link', O.skipIntro, () => handlers.start?.(true)), btn('tu-link', count, () => showEndings()))),
       el('tu-tcorner', iconBtn('tu-jade', L('help'), ic(art.help()), showHelp), iconBtn('tu-jade', O.settings, ic(art.gear()), showSettings), langBtn()),
@@ -487,7 +493,7 @@ export function createUI(root, data = {}, handlers = {}) {
   function hideTitle() { title?.remove(); title = null; modals.querySelector('[data-m="ride"]')?.remove(); }
   function showRide() {
     const m = modal('tu-dark', 'ride'); const card = (r, cls) => { const b = btn('tu-rcard ' + cls, null, () => { m.close(); handlers.ride?.(r); }); b.append(pic('tu-rpic', RIDE_ART[r]), txt('tu-rname', O[r]), txt('tu-rsub', O[r + 'Sub'])); return b; };
-    m.append(el('tu-rsheet', txt('tu-h tu-hlight', O.traffic), txt('tu-rlead', O.trafficSub), el('tu-rcards', card('passenger', 'tu-orange'), card('driver', 'tu-jade')), txt('tu-safe', O.safe), btn('tu-wood', O.back, m.close)));
+    m.append(el('tu-rsheet pan p-plate', txt('tu-h tu-hlight', O.traffic), txt('tu-rlead', O.trafficSub), el('tu-rcards', card('passenger', 'tu-orange'), card('driver', 'tu-jade')), txt('tu-safe', O.safe), btn('tu-wood', O.back, m.close)));
   }
 
   /* phone */
@@ -517,7 +523,7 @@ export function createUI(root, data = {}, handlers = {}) {
 
   function showNightCard(n, ti, su, done) {
     const m = modal('tu-dim2', 'night'); let over = false; const fin = () => { if (over) return; over = true; clearTimeout(t); m.classList.add('tu-leave'); setTimeout(() => { m.close(); done?.(); }, calm() ? 0 : 220); };
-    const t = setTimeout(fin, 3400); m.append(el('tu-hang', el('tu-ropes'), el('tu-nsign', txt('tu-nn', O.nightN[n] || ''), txt('tu-nt', () => T(ti).replace(/^(第.晚|คืนที่ ?.)\s*[:：]\s*/, '')), txt('tu-ns', su)))); m.addEventListener('click', fin);
+    const t = setTimeout(fin, 3400); m.append(el('tu-hang', el('tu-ropes'), el('tu-nsign pan p-day', txt('tu-nn', O.nightN[n] || ''), txt('tu-nt', () => T(ti).replace(/^(第.晚|คืนที่ ?.)\s*[:：]\s*/, '')), txt('tu-ns', su)))); m.addEventListener('click', fin);
   }
 
   /* money paper */
@@ -531,20 +537,20 @@ export function createUI(root, data = {}, handlers = {}) {
   };
   function showSummary({ lines = [], stats = {}, night } = {}, done) {
     const m = modal('tu-dark', 'summary'); const fin = () => { m.close(); done?.(); };
-    m.append(el('tu-receipt', txt('tu-rh', O.receipt), txt('tu-h', () => (O.nightN[night] ? T(O.nightN[night]) + '　' : '') + T(L('summary'))), statRows(stats, ['money', 'total', 'goal', 'served', 'accuracy', 'rating', 'heart']), el('tu-lines', ...lines.map(l => txt('tu-line', l))), el('tu-barcode'), btn('tu-pink', L('next'), fin)));
+    m.append(el('tu-receipt pan p-lotto', txt('tu-rh', O.receipt), txt('tu-h', () => (O.nightN[night] ? T(O.nightN[night]) + '　' : '') + T(L('summary'))), statRows(stats, ['money', 'total', 'goal', 'served', 'accuracy', 'rating', 'heart']), el('tu-lines', ...lines.map(l => txt('tu-line', l))), el('tu-barcode'), btn('tu-pink', L('next'), fin)));
   }
   function showEnding({ ending, stats = {}, isNew, unlocked: ids } = {}, { retry, home } = {}) {
     const e = typeof ending === 'string' ? ENDINGS.find(x => x.id === ending) || { id: ending } : ending || {}; if (ids) unlocked = new Set(ids); else if (e.id) unlocked.add(e.id);
     const m = modal('tu-dark tu-endm', 'ending'), leave = fn => () => { m.close(); fn?.(); };
     const stamp = el('tu-stamp', pic('tu-string', svg('0 0 120 120', `<circle cx="60" cy="60" r="55" fill="none" stroke="${RD}" stroke-width="5"/><circle cx="60" cy="60" r="45" fill="none" stroke="${RD}" stroke-width="2.5" stroke-dasharray="3 5"/>`)), txt('tu-stt', () => e.stamp ?? '๕๕๕'));
-    m.append(el('tu-pcard', el('tu-pleft', pic('tu-ppic', postcard(e.id)), isNew ? txt('tu-new', O.newEnding) : null, stamp),
+    m.append(el('tu-pcard', el('tu-pbody', el('tu-pleft', pic('tu-ppic', postcard(e.id)), isNew ? txt('tu-new', O.newEnding) : null, stamp),
       el('tu-pright', txt('tu-h', e.title), el('tu-lines', ...(e.lines || []).map(l => txt('tu-line', l))), statRows({ ...stats, total: stats.total ?? stats.money }, ['total', 'served', 'accuracy', 'rating', 'laughs', 'bankWork', 'cat']),
-        el('tu-trow', btn('tu-pink', L('retry'), leave(retry)), btn('tu-jade', O.book, () => showEndings(), ic(art.book())), btn('tu-wood', O.toMap, leave(home))))));
+        el('tu-trow', btn('tu-pink', L('retry'), leave(retry)), btn('tu-jade', O.book, () => showEndings(), ic(art.book())), btn('tu-wood', O.toMap, leave(home)))))));
   }
   function pause(on) {
     pausedOn = !!on; modals.querySelector('[data-m="pause"]')?.remove(); if (!on) { for (const k of ['help', 'endings', 'settings', 'about', 'reset']) modals.querySelector(`[data-m="${k}"]`)?.remove(); return; }
     const m = modal('tu-dark', 'pause');
-    m.append(el('tu-sheet tu-pausebox', pic('tu-nap', stickers.bank()), txt('tu-h', L('paused')), btn('tu-pink tu-big', L('resume'), () => handlers.resume?.()), el('tu-trow', btn('tu-jade', L('help'), showHelp, ic(art.help())), btn('tu-jade', O.book, () => showEndings(), ic(art.book()))), el('tu-trow', soundBtn(true), btn('tu-wood', O.settings, showSettings, ic(art.gear()))), btn('tu-wood', O.toMap, () => handlers.home?.())));
+    m.append(el('tu-sheet tu-pausebox pan p-rest', txt('tu-h', L('paused')), btn('tu-pink tu-big', L('resume'), () => handlers.resume?.()), el('tu-trow', btn('tu-jade', L('help'), showHelp, ic(art.help())), btn('tu-jade', O.book, () => showEndings(), ic(art.book()))), el('tu-trow', soundBtn(true), btn('tu-wood', O.settings, showSettings, ic(art.gear()))), btn('tu-wood', O.toMap, () => handlers.home?.())));
   }
 
   /* ---------- weather on the lens ---------- */
@@ -583,7 +589,7 @@ export function createUI(root, data = {}, handlers = {}) {
   setLang(lang); measure();
 
   return {
-    closeTop, lost, closeChat() { modals.querySelector('[data-m="chat"]')?.remove(); }, setLang, showTitle, hideTitle, showChat, showNightCard, hud, hudVisible: b => { show(hudEl, b); show(deckWrap, b); measure(); }, setOrders, setHint, tray, setCupInfo, pickLevel, pullMeter, packMeter,
-    bubble, moveBubble, clearBubble, clearBubbles() { for (const id of [...bub.keys()]) clearBubble(id); }, subtitle, toast, choice, live: setLive, showSummary, showEnding, showEndings, pause, splash, blackout, rain, laugh, floatText
+    closeTop, lost, closeChat() { modals.querySelector('[data-m="chat"]')?.remove(); }, setLang, showTitle, hideTitle, showChat, showNightCard, hud, hudVisible: b => { show(hudEl, b); show(deckWrap, b); measure(); }, setOrders, setHint, tray, flash, setCupInfo, pickLevel, pullMeter, packMeter,
+    bubble, moveBubble, setFaces, band, clearBubble, clearBubbles() { for (const id of [...bub.keys()]) clearBubble(id); }, subtitle, toast, choice, live: setLive, showSummary, showEnding, showEndings, pause, splash, blackout, rain, laugh, floatText
   };
 }

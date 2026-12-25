@@ -4,13 +4,14 @@ import { T, K, initKit, makeSkeleton, ik, clamp, lerp, ss } from './characters-k
 import { MORPHS, FACE, decal, headMaterial } from './characters-face.js';
 import { spec, buildModel, buildItem, buildPasser, single, VARIANTS, TYPE_IDS } from './characters-models.js';
 import { initPeople, trim, load as loadPerson, ready as personReady, Person } from './people.js';
-import { initProps, props } from './people-props.js';
+import { initProps, props, accessories } from './people-props.js';
+import { initMask, dress } from './mask.js';
 import { KEYS, CKEYS, ANIMS, CAT, LIE, STAND, LOOPS, rest, idle, mood as moodPose, walk } from './characters-anim.js';
 
 // who plays whom
 // who plays whom: the person must match the recorded voice (office, student, influencer, auntie, boss, grandma are women; moto, tourist, elephant, bank, guard, me are men)
-const WHO = { influencer: ['influencer'], tourist: ['tourist'], student: ['sister'], auntie: ['auntie'], office: ['lady'], moto: ['moto'], kid: ['kid'], bank: ['bank'], grandma: ['grandma'], elephant: ['driver', 'office'], me: ['student'], boss: ['boss'], guard: ['guard'], nak: ['influencer'], pret: ['office'], kuman: ['kid'] };
-const GHOST = { nak: ['#b4dcd6', '#4fc4c0', .5, 1], pret: ['#a6bfae', '#58b084', .4, 1.24], kuman: ['#ffe6b0', '#ffc050', .3, 1] }; // skin tint, inner glow, its strength, height
+const WHO = { influencer: ['influencer'], tourist: ['tourist'], student: ['sister'], auntie: ['auntie'], office: ['lady'], moto: ['moto'], kid: ['kid'], bank: ['bank'], grandma: ['grandma'], elephant: ['driver', 'office'], me: ['student'], boss: ['boss'], guard: ['guard'], nak: ['nak'], pret: ['office'], kuman: ['kid'], king: ['bank'] };
+const GHOST = { nak: ['#bcdde6', '#74b4dc', .46, 1], pret: ['#b8d4d8', '#6cb4c4', .40, 1.24], kuman: ['#f6eee6', '#a8c4e0', .22, 1] }; // skin tint, inner glow, its strength, height
 const PLAYER = { x: 0, y: 1.6, z: 0 }, MI = Object.fromEntries(MORPHS.map((n, i) => [n, i]));
 /* expression = blend shape weights; lid 1 closes, -1 opens wide; low = lower lid squeeze; gx/gy gaze */
 const EX = {
@@ -18,6 +19,25 @@ const EX = {
   shock: { browUp: .8, browIn: .3, jaw: .60, lid: -.45 }, laugh: { smile: .74, jaw: .40, browUp: .08, low: .55, lid: .16 }, love: { smile: .60, browIn: .30, lid: .12, low: .40 },
   giggle: { smile: .72, jaw: .16, low: .7, lid: .28, browIn: .12 }, sleepy: { lid: .62, jaw: .05 }, sleep: { lid: 1, jaw: .16, frown: .12 }, sip: { pucker: .8, lid: .3, smile: .1, browUp: .1 }, sip0: { pucker: .25, lid: .55, sneer: .5, browUp: .35, frown: .1 }, bliss: { lid: .94, smile: .5, browIn: .55, jaw: .1 },
   excuse: { smile: .32, browUp: .5, browIn: .35, lid: .2, sneer: .1 }, dizzy: { lid: .42, jaw: .28, browIn: .5 }, hero: { angry: .35, smile: .30, lid: -.06, browUp: .1 }, dripping: { lid: .30, frown: .7, browIn: .35, angry: .1 }, shocked: { browUp: .8, jaw: .55, lid: -.45 }, laughing: { smile: .74, jaw: .42, low: .65, lid: .22 }, happyface: { smile: .64, low: .4, browUp: .08 }, stare: { lid: -.3 },
+};
+/* who they are when nobody is asking: a resting face, and little looks that cross it. wink and smirk are one-sided */
+const SELF = {
+  influencer: { base: { smile: .20, low: .10, browUp: .10 }, looks: [{ smile: .55, wink: 1, low: .2, browUp: .2 }, { pucker: .75, browUp: .35, low: .15 }, { smile: .62, low: .4 }, { smirk: .8, browUp: .35, lid: .12 }], tilt: .07 },
+  tourist: { base: { smile: .30, browUp: .22 }, looks: [{ browUp: .75, jaw: .32, smile: .2, lid: -.3 }, { smile: .7, low: .35, jaw: .12 }, { smirk: .5, browIn: .3, browUp: .3 }] },
+  student: { base: { smile: .24, low: .12, browIn: .12 }, looks: [{ smile: .55, low: .5, browIn: .2 }, { press: .5, browUp: .4, browIn: .3 }, { smile: .35, lid: .35, browIn: .3 }], tilt: .05 },
+  auntie: { base: { smile: .22, smirk: .25, low: .2 }, looks: [{ browUp: .7, smirk: .8, low: .3 }, { smile: .6, wink: 1, low: .3 }, { pucker: .5, browUp: .5, lid: .1 }], tilt: -.05 },
+  office: { base: { smile: .18, lid: .20, browIn: .28 }, looks: [{ smile: .55, browUp: .25, low: .1 }, { lid: .8, jaw: .10, browIn: .3 }, { browUp: .5, press: .5, lid: .1 }] },
+  moto: { base: { smirk: .45, smile: .14, lid: .06 }, looks: [{ browUp: .75, smirk: .8 }, { smile: .6, low: .4 }, { smirk: .7, wink: 1 }], tilt: -.06 },
+  kid: { base: { smile: .34, low: .1, browUp: .18 }, looks: [{ smile: .8, low: .4, jaw: .16 }, { smirk: .9, browUp: .5 }, { pucker: .8, browUp: .4 }, { browUp: .7, jaw: .25, lid: -.35 }] },
+  bank: { base: { smile: .30, lid: .10, low: .1 }, looks: [{ smile: .72, low: .5, jaw: .14 }, { lid: .75, jaw: .22 }, { browUp: .8, smirk: .7 }], tilt: .04 },
+  grandma: { base: { smile: .28, low: .28, browIn: .14 }, looks: [{ smile: .55, low: .6 }, { browUp: .5, smirk: .5 }] },
+  elephant: { base: { smile: .34, browUp: .14 }, looks: [{ smile: .8, jaw: .18, low: .35 }, { browUp: .75, pucker: .4 }] },
+  me: { base: { smile: .20, browIn: .16, browUp: .10 }, looks: [{ smile: .55, low: .3 }, { press: .6, browIn: .5, browUp: .3 }, { browUp: .6, jaw: .12 }] },
+  boss: { base: { smirk: .40, browUp: .22, lid: .14 }, looks: [{ browUp: .8, press: .4, lid: .2 }, { smile: .5, lid: .1 }, { pucker: .45, lid: .3, browUp: .3 }], tilt: -.05 },
+  guard: { base: { smile: .10, press: .12, angry: .05 }, looks: [{ smile: .5, low: .35, browIn: .2 }, { browUp: .6, press: .5 }, { smirk: .7, low: .2 }] },
+  nak: { base: { smile: .16, browIn: .45, lid: .10 }, looks: [{ smile: .45, low: .25, browIn: .4 }, { browUp: .5, browIn: .6, lid: -.1 }], tilt: .09 },
+  kuman: { base: { smile: .62, browUp: .1, low: .22 }, looks: [{ smile: .95, jaw: .12, low: .5 }, { smirk: .9, wink: 1 }] },
+  pret: { base: { browIn: .6, smile: .06, browUp: .2 }, looks: [{ smile: .5, browIn: .5 }, { pucker: .6, browIn: .6 }] },
 };
 const VIS = [{ jaw: .30, smile: .12 }, { jaw: .14, pucker: .62 }, { jaw: .10, smile: .30 }, { jaw: .42 }, { jaw: .03, pucker: .12 }, { jaw: .22, pucker: .30 }];
 const SPR = {}; // key -> [stiffness, damping]: close to critical, bodies have weight
@@ -40,7 +60,7 @@ function feed() {
 const items = new Map(); const getItem = (kind, hex) => { const k = kind + hex; let g = items.get(k); if (!g) items.set(k, g = toGeo(buildItem(kind, hex))); return g; };
 
 export function createCharacters(world, opts = {}) {
-  initKit(world.THREE); initPeople(world.THREE); initProps(world.THREE);
+  initKit(world.THREE); initPeople(world.THREE); initProps(world.THREE); initMask(world.THREE);
   const scene = world.scene, chars = [], V3 = T.Vector3, v1 = new V3(), v2 = new V3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), e1 = new T.Euler(), m1 = new T.Matrix4();
   let now = 0, counter = 0, age = 0; const lastVar = {};
   const hamC = new V3(...(opts.hammock || [1.2, .75, 2.0])), standSpot = new V3(...(opts.bankStand || [.3, .07, 1.72])), catSpot = new V3(...(opts.catSpot || [2.0, 1.044, -1.05]));
@@ -53,8 +73,9 @@ export function createCharacters(world, opts = {}) {
   const rnd = a => (Math.random() - .5) * 2 * a;
 
   class Char {
-    constructor(type, pos, variant = 0) {
-      const person = WHO[type]?.[variant % WHO[type].length]; const m = this.model = person ? personSpec(type, variant) : spec(type, variant); this.type = type; this.variant = variant; this.seed = (++counter * 2.399) % 6.28; this.isCat = !!m.isCat;
+    constructor(type, pos, variant = 0, o = {}) {
+      this.maskN = o.mask ?? null; this.spook = !!o.ghost && this.maskN != null;
+      const person = WHO[type]?.[variant % WHO[type].length]; let m = person ? personSpec(type, variant) : spec(type, variant); if (this.maskN != null) m = { ...m, handR: null, grip: null }; this.model = m; this.type = type; this.variant = variant; this.seed = (++counter * 2.399) % 6.28; this.isCat = !!m.isCat;
       const g = this.group = new T.Group(); g.name = 'char-' + type; if (pos) g.position.copy(pos); g.scale.setScalar(m.scale);
       const { bones, skeleton } = makeSkeleton(m); this.b = bones; this.skeleton = skeleton; g.add(bones.root);
       this.K = m.isCat ? CKEYS : KEYS; this.p = {}; this.x = {}; this.v = {}; this.mood = 'neutral'; this.moodT = 9; this.t = this.seed; this.anim = null; this.loop = null; this.animT = 0; this.glance = 0; this.glanceT = 1; this.blinkT = 1 + this.seed * .5; this.blink = 0; this.talkT = 0; this.vis = VIS[4]; this.visT = 0; this.phase = 0; this.vel = 0; this.spin = 0; this.jy = 0; this.lieT = 0; this.held = null; this.cup = { x: 0, y: 0, z: 0, r: 0, s: 0 }; this.finger = this.bubble = this.inhJ = 0; this.show = null; this.noInh = false;
@@ -75,13 +96,17 @@ export function createCharacters(world, opts = {}) {
     }
     wear(d) {
       if (!this.alive) return; const a = this.av = new Person(d), k = this.avS = 1.392 / a.J.arL[1], t = this.type; a.group.scale.setScalar(k); a.group.position.y = (this.model.step || 0) / this.model.scale; this.group.add(a.group); this.ready = true; this.hang = { L: a.hand.L, R: a.hand.R };
+      if (this.maskN != null) { this.fest = dress(a, d, this.maskN, this.spook); if (this.eyeK != null) this.fest.eyes(this.eyeK); if (this.bare) this.fest.unmask(); } else {
       const put = (o, at, x, y, z) => { if (x != null) o.position.set(x, y, z); at.add(o); return o; }, ch = a.J.chest, hd = a.J.head;
       if (t === 'influencer') put(props.ringPhone(-1), a.hand.R); if (t === 'kid') put(props.gun(-1), a.hand.R);
-      if (t === 'tourist') put(props.camera(), a.b.chest, 0, 1.17 - ch[1], .155 - ch[2]); if (t === 'auntie') put(props.tickets(), a.b.chest, 0, 1.075 - ch[1], .33 - ch[2]);
+      this.wearing = accessories(t, a, (o, at) => { const j = a.J[at]; o.position.x -= j[0]; o.position.y -= j[1]; o.position.z -= j[2]; a.b[at].add(o); }); if (this.wearing.cam) this.wearing.camRest.copy(this.wearing.cam.position);
+      if (t === 'auntie') put(props.tickets(), a.b.chest, 0, 1.075 - ch[1], .33 - ch[2]);
       if (t === 'elephant') put(props.trunkHat(), a.b.head, 0, .165, .012);
       if (t === 'bank') { this.kit = { ph: put(props.phone(1), a.hand.L), jL: put(props.jug(1), a.hand.L), jR: put(props.jug(-1), a.hand.R) }; const P = d.geo.attributes.position; let nz = -9, ny = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < .008 && P.getY(i) > hd[1] + .03 && P.getY(i) < hd[1] + .12 && P.getZ(i) > nz) { nz = P.getZ(i); ny = P.getY(i); } this.kit.inh = put(props.inhaler(), a.b.head, .007, ny - .013 - hd[1], nz - .013 - hd[2]); }
       if (t === 'grandma') { const soft = d.mats.map((m, i) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.emissive = new T.Color('#1f5a48'); c.emissiveIntensity = .16; return c; }); a.mesh.material = soft; }
+      if (t === 'kid' || t === 'kuman') a.b.head.scale.set(1.17, 1.06, 1.10); // a child's head is rounder and bigger for the body
       if (GHOST[t]) { const [c0, e0, k0] = GHOST[t]; a.mesh.material = d.mats.map(m => { let c = haunted.get(t + m.uuid); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.color.multiply(new T.Color(c0)); c.emissive = new T.Color(e0); c.emissiveMap = m.map; c.emissiveIntensity = k0; haunted.set(t + m.uuid, c); } return c; }); }
+      }
       if (this.held) { const h = this.held; this.held = null; this.setHeld(h, this.heldHex); } this.pose(0); this.emotion(0);
     }
     posePerson() {
@@ -89,13 +114,19 @@ export function createCharacters(world, opts = {}) {
       for (const s of 'LR') { g('ar' + s, P.chest, b['ar' + s].quaternion); g('fo' + s, P['ar' + s], b['fo' + s].quaternion); g('ha' + s, P['fo' + s], b['ha' + s].quaternion); g('th' + s, P.pelvis, b['th' + s].quaternion); g('ca' + s, P['th' + s], b['sn' + s].quaternion); g('ft' + s, P['ca' + s], b['ft' + s].quaternion); }
       v2.copy(b.pelvis.position).sub(b.pelvis.userData.rest); v2.y += b.root.position.y + (this.x.lie > .5 ? 0 : .006); v2.divideScalar(this.avS); const curl = c => clamp((c - .1) * .95, 0, 1.3); a.pose(P, v2, curl(this.cL), curl(this.cR), this.finger || 0);
       if (this.kit) { const k = this.kit, j = this.show === 'jugs'; k.ph.visible = this.show === 'ph'; k.jL.visible = k.jR.visible = j; k.inh.visible = !this.noInh; }
+      const w = this.wearing; if (w?.cam) { const k = this.camUp || 0; w.cam.position.lerpVectors(w.camRest, w.camEye, k); w.cam.position.z += Math.sin(k * Math.PI) * .10; w.strap.scale.y = 1; w.strap.visible = k < .12; w.flash.visible = !!this.snap; }
       this.hp.setFromMatrixPosition(b.head.matrixWorld); this.group.worldToLocal(this.hp);
     }
     facePerson(dt) { // the same feelings, spoken in the avatar's blend shapes
-      const f2 = this.face2, m = EX[f2] || EX[this.mood] || EX.neutral, a = this.av, e = this.fx ||= {}, k = dt ? 1 - Math.exp(-9 * dt) : 1, kt = dt ? 1 - Math.exp(-22 * dt) : 1, talk = this.talkT > 0 && f2 !== 'sleep' && f2 !== 'sip', v = talk ? this.vis : 0, want = { stretch: (m.smile || 0) * .35, smile: m.frown || m.angry || m.jaw > .5 ? (m.smile || 0) : Math.min(1.65, .16 + (m.smile || 0) * 2.35), cheek: (m.smile || 0) * .95 + (m.low || 0) * .25, squint: (m.low || 0) * .5, browUp: (m.browUp || 0) * .8 + (m.angry ? 0 : .14 + (m.smile || 0) * .4), browIn: (m.browIn || 0) * .8 + (m.browUp || 0) * .5, browDown: (m.angry || 0) * .85, frown: (m.frown || 0) * 1.05, sneer: (m.sneer || 0) * .8 + (m.angry || 0) * .12, press: (m.angry || 0) * .35, jaw: (m.jaw || 0) * .62, upper: (m.jaw || 0) * (m.smile || 0) * .9 + (m.smile || 0) * .22, pucker: (m.pucker || 0) * .8, aa: 0, O: 0, E: 0, PP: 0, wide: Math.max(0, -(m.lid || 0)) * 1.4 };
-      if (v) { want.aa = v.pucker ? 0 : v.jaw * 1.5; want.O = (v.pucker || 0) * 1.05; want.E = (v.smile || 0) * 1.2; want.jaw *= .35; want.press = 0; want.smile *= .75; }
-      for (const n in want) { const fast = n === 'aa' || n === 'O' || n === 'E' || n === 'jaw'; e[n] = lerp(e[n] ?? want[n], want[n], fast ? kt : k); const i = a.k[n]; if (i != null) a.w[i] = e[n]; }
-      const b = this.blink, bl = b > 0 ? ss(0, .07, b) * ss(.17, .10, b) : 0, lid = Math.max(0, m.lid || 0) + (this.model.isBank ? .12 : 0); e.lid = lerp(e.lid ?? lid, lid, k); a.w[a.k.blink] = clamp(Math.max(e.lid, bl));
+      const f2 = this.face2, self = SELF[this.type]; let m = EX[f2] || EX[this.mood] || EX.neutral;
+      if (self && !f2) { // a look lasts about a second, then the face settles back into itself
+        if (dt && (this.lookT = (this.lookT ?? 1.2 + this.seed * .4) - dt) < 0) { const on = this.lookX; this.lookX = on || this.talkT > 0 ? null : self.looks[Math.random() * self.looks.length | 0]; this.lookT = this.lookX ? .8 + Math.random() * .7 : 1.6 + Math.random() * 3; }
+        if (this.mood === 'neutral') m = this.lookX || self.base; else if (this.mood === 'happy' || this.mood === 'love') m = { ...m, smirk: (self.base.smirk || 0) * .6, wink: this.moodT > .5 && this.moodT < 1 && self.looks.some(l => l.wink) ? 1 : 0, browUp: (m.browUp || 0) + (self.base.browUp || 0) * .5 };
+      }
+      const beat = this.talkT > 0 ? Math.max(0, Math.sin(this.t * 3.3 + this.seed) * Math.sin(this.t * 1.9)) : 0, a = this.av, e = this.fx ||= {}, k = dt ? 1 - Math.exp(-9 * dt) : 1, kt = dt ? 1 - Math.exp(-22 * dt) : 1, talk = this.talkT > 0 && f2 !== 'sleep' && f2 !== 'sip', v = talk ? this.vis : 0, want = { stretch: (m.smile || 0) * .35, smile: m.frown || m.angry || m.jaw > .5 ? (m.smile || 0) : Math.min(1.3, .06 + (m.smile || 0) * 1.55), cheek: (m.smile || 0) * .95 + (m.low || 0) * .25, squint: (m.low || 0) * .5, browUp: (m.browUp || 0) * .8 + (m.angry ? 0 : .14 + (m.smile || 0) * .4), browIn: (m.browIn || 0) * .8 + (m.browUp || 0) * .5, browDown: (m.angry || 0) * .85, frown: (m.frown || 0) * 1.05, sneer: (m.sneer || 0) * .8 + (m.angry || 0) * .12, press: (m.angry || 0) * .35 + (m.press || 0), smirk: (m.smirk || 0) * 1.25, wink: m.wink || 0, jaw: (m.jaw || 0) * .62, upper: (m.jaw || 0) * (m.smile || 0) * .9 + (m.smile || 0) * .22, pucker: (m.pucker || 0) * .8, aa: 0, O: 0, E: 0, PP: 0, wide: Math.max(0, -(m.lid || 0)) * 1.4 };
+      want.browUp += beat * .7; if (v) { want.wink = 0; want.aa = v.pucker ? 0 : v.jaw * 1.5; want.O = (v.pucker || 0) * 1.05; want.E = (v.smile || 0) * 1.2; want.jaw *= .35; want.press = 0; want.smile *= .75; }
+      for (const n in want) { const fast = n === 'wink' || n === 'aa' || n === 'O' || n === 'E' || n === 'jaw'; e[n] = lerp(e[n] ?? want[n], want[n], fast ? kt : k); const i = a.k[n]; if (i != null) a.w[i] = e[n]; }
+      const b = this.blink, bl = b > 0 ? ss(0, .07, b) * ss(.17, .10, b) : 0, lid = Math.max(0, m.lid || 0) + (this.model.isBank ? .12 : 0); e.lid = lerp(e.lid ?? lid, lid, k); a.w[a.k.blink] = clamp(Math.max(e.lid, bl)); a.lids();
       let gx = 0, gy = 0; const cam = world.camera; if (cam && f2 !== 'dizzy') { const h = a.b.head; h.getWorldQuaternion(q3).invert(); v1.setFromMatrixPosition(cam.matrixWorld).sub(v2.setFromMatrixPosition(a.b.eyeL.matrixWorld)).applyQuaternion(q3).normalize(); gx = Math.atan2(v1.x, v1.z); gy = -Math.asin(clamp(v1.y, -1, 1)); if (Math.abs(gx) > .75) gx = gy = 0; }
       this.gx = lerp(this.gx, clamp(gx, -.42, .42) + this.sx * .5, dt ? 1 - Math.exp(-16 * dt) : 1); this.gy = lerp(this.gy, clamp(gy, -.22, .26) + this.sy * .5, dt ? 1 - Math.exp(-16 * dt) : 1); a.eyes(this.gx, this.gy);
     }
@@ -114,7 +145,13 @@ export function createCharacters(world, opts = {}) {
       if (this.type === 'bank') { if (a !== 'sip') this.setHeld(null); if (LIE.has(a) && !this.lieT) this.toHammock(); if (STAND.has(a) && this.lieT) this.toStand(); }
       if (this.anim === a && LOOPS.has(a)) return this; this.anim = a; this.animT = 0; this.f1 = 0; this.stI = -1; this.drip = 0; this.cup.s = 0; if (LOOPS.has(a)) this.loop = a; return this;
     }
-    remove() { if (!this.alive) return; this.alive = false; const i = chars.indexOf(this); if (i >= 0) chars.splice(i, 1); scene.remove(this.group); this.headMat?.dispose(); this.skeleton.dispose(); this.av?.dispose(); this.target = this.onArrive = null; } // geometry, decals and materials stay shared
+    remove() { if (!this.alive) return; this.alive = false; const i = chars.indexOf(this); if (i >= 0) chars.splice(i, 1); scene.remove(this.group); this.headMat?.dispose(); this.skeleton.dispose(); this.fest?.dispose(); this.av?.dispose(); this.target = this.onArrive = null; } // geometry, decals and materials stay shared
+    /* ---- festival mask: designs 0-4, 4 is the champion's */
+    get masked() { return this.maskN != null && !this.bare; }
+    unmask() { if (this.maskN != null) { this.bare = true; this.fest?.unmask(); } return this; }
+    eyes(k) { this.eyeK = k; this.fest?.eyes(k); return this; }
+    ring(force) { this.fest?.ring(force); return this; } // a ghost's bell only moves when forced
+    set away(b) { this.gone = !!b; this.group.visible = !b; } get away() { return !!this.gone; } // out of sight, shadow too
     /* ---- extras */
     setDrink(hex, pack, top) { this.dk = [pack, top]; this.setHeld(hex ? 'drink' : null, hex || undefined); return this; }
     handPos() { if (this.hang?.L) { this.hang.L.updateWorldMatrix(true, false); return v1.set(-.048, -.095, .02).applyMatrix4(this.hang.L.matrixWorld).clone(); } const p = this.headPos(); p.y -= .4; return p; }
@@ -122,7 +159,7 @@ export function createCharacters(world, opts = {}) {
     emote() {} // feelings are acted, not floated above heads
     kick(k, v) { this.v[k] += v; }
     handWorld(h, out) { const b = this.b[h]; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }
-    spray(col, n, pow, spread = .12) { if (this.isCat) return; const p = this.headPos(); p.y -= .35; const f = this.group.rotation.y; p.x += Math.sin(f) * .3; p.z += Math.cos(f) * .3; for (let i = 0; i < n; i++) drop({ x: p.x + rnd(spread), y: p.y + rnd(.06), z: p.z + rnd(.06) }, rnd(pow * .45) + Math.sin(f) * pow * .3, pow * (.5 + Math.random() * .6), rnd(pow * .3) + Math.cos(f) * pow * .3, col, .004 + Math.random() * .007); }
+    spray(col, n, pow, spread = .12) { if (this.isCat || this.gone) return; const p = this.headPos(); p.y -= .35; const f = this.group.rotation.y; p.x += Math.sin(f) * .3; p.z += Math.cos(f) * .3; for (let i = 0; i < n; i++) drop({ x: p.x + rnd(spread), y: p.y + rnd(.06), z: p.z + rnd(.06) }, rnd(pow * .45) + Math.sin(f) * pow * .3, pow * (.5 + Math.random() * .6), rnd(pow * .3) + Math.cos(f) * pow * .3, col, .004 + Math.random() * .007); }
     squirt() { const p = this.handWorld('haR', v2); v1.set(0, .05, 1).applyQuaternion(this.group.quaternion); p.y += .06; p.addScaledVector(v1, .32); for (let i = 0; i < 2; i++) drop(p, v1.x * 3.6 + rnd(.12), 1.9 + rnd(.12), v1.z * 3.6 + rnd(.12), '#7f9aa6', .003 + Math.random() * .004, .7); }
     puffFeet() {}
     toHammock() { const d = Math.hypot(this.group.position.x - hamC.x, this.group.position.z - hamC.z), go = () => { this.lieT = 1; this.hop = { a: this.group.position.clone(), b: new V3(hamC.x, 0, hamC.z), t: 0, d: 1.0, h: .10, yaw: hamYaw }; this.look = null; }; if (d < .05) { this.lieT = 1; this.group.rotation.y = hamYaw; } else if (d > 1.6) { const a = this.anim; this.moveTo(standSpot, 1.3, () => { go(); this.play(a || 'hammock'); }); } else go(); }
@@ -143,7 +180,7 @@ export function createCharacters(world, opts = {}) {
       let dy = (yaw - g.rotation.y) % (Math.PI * 2); if (dy > Math.PI) dy -= Math.PI * 2; if (dy < -Math.PI) dy += Math.PI * 2; g.rotation.y += dy * (1 - Math.exp(-(this.isCat ? 5 : 6) * dt));
       if ((this.glanceT -= dt) < 0) { this.glance = Math.random() < .55 ? 0 : rnd(1); this.glanceT = 1.4 + Math.random() * 3; if (Math.random() < .5) this.blinkT = 0; }
       if ((this.blinkT -= dt) < 0) { this.blink = this.isCat ? .32 : .17; this.blinkT = Math.random() < .14 ? .28 : 2 + Math.random() * 3.6; } this.blink = Math.max(0, this.blink - dt);
-      if ((this.sacT -= dt) < 0) { this.sacT = .25 + Math.random() * 1.1; this.sx = rnd(.022); this.sy = rnd(.016); }
+      if ((this.sacT -= dt) < 0) { const away = !(this.talkT > 0) && this.sx < .1 && this.sx > -.1 && Math.random() < .16; this.sacT = away ? .45 + Math.random() * .5 : .25 + Math.random() * 1.1; this.sx = away ? (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .3) : rnd(.03); this.sy = away ? rnd(.22) : rnd(.02); }
       if (this.talkT > 0) { this.talkT -= dt; if ((this.visT -= dt) < 0) { this.visT = .08 + Math.random() * .08; let n; do n = VIS[Math.random() * VIS.length | 0]; while (n === this.vis); this.vis = n; } }
       if (this.isCat) { CAT.base(p, this, this.t); const a = this.anim || 'sit'; if (CAT[a](p, this, this.animT) === false) { this.anim = this.loop; this.cup.s = 0; } if (this.mood === 'happy' || this.mood === 'love') { p.nrx -= .1; p.nrz += .12; } if (this.mood === 'angry') p.er = -.6; if (this.talkT > 0) p.nrx -= .12; const L = K.cat.userData.u.uLid, lt = this.face2 === 'sleep' ? 1 : this.face2 === 'stare' ? 0 : this.face2 === 'annoyed' ? .42 : this.blink > .05 ? 1 : .16; L.value = lerp(L.value, lt, 1 - Math.exp(-14 * dt)); }
       else {
@@ -154,10 +191,10 @@ export function createCharacters(world, opts = {}) {
         const set = this.type === 'bank' ? ANIMS.bank : ANIMS.customer; if (this.anim && !(moving && this.anim === 'impatient')) { const f = set[this.anim]; if (f(p, this, this.animT) === false) { this.f1 = 0; this.anim = this.loop; this.animT = 0; if (!this.anim && this.type === 'bank' && this.lieT) this.anim = this.loop = 'hammock'; } }
         p.lie = this.lieT; if (this.vel > .02) walk(p, this, this.phase, this.vel);
         if (this.talkT > 0) { p.hrx += Math.sin(this.t * 6.1) * .035 + Math.sin(this.t * 2.3) * .03; p.hrz += Math.sin(this.t * 2.9) * .05; if (!this.anim && !this.held && !moving && this.model.grip !== 'board' && this.model.handR !== 'gun' && this.type !== 'grandma' && !lying) { p.Lo = .23 + Math.sin(this.t * 3.1) * .04; p.Ly = -.16 + Math.sin(this.t * 4.3) * .04; p.Lz = .22; } }
-        if (this.type === 'grandma') this.jy += .04 + Math.sin(this.t * 1.1) * .018; this.jy *= this.hop ? 1 : .7; for (const k in CALM) p[k] *= CALM[k]; p.pry += 0;
+        if (this.type === 'grandma') this.jy += .04 + Math.sin(this.t * 1.1) * .018; if (this.spook) this.jy += .055 + Math.sin(this.t * 1.25) * .03; if (this.masked && this.anim === 'sip' && this.held) { const k = ss(0, .35, this.animT) * ss(2.15, 1.85, this.animT); p.Ly -= .235 * k; p.Lz += .02 * k; p.hrx -= .16 * k; } this.jy *= this.hop ? 1 : .7; for (const k in CALM) p[k] *= CALM[k]; p.pry += 0;
       }
       const n = Math.min(4, Math.ceil(dt / .009)), h = dt / n; for (const k of this.K) { const [s, d] = SPR[k], tg = p[k]; let a = x[k], b = v[k]; for (let i = 0; i < n; i++) { b += ((tg - a) * s - b * d) * h; a += b * h; } x[k] = a; v[k] = b; }
-      this.pose(dt); this.jiggle(dt); if (this.av || this.head) this.emotion(dt);
+      this.pose(dt); this.jiggle(dt); this.fest?.update(dt, this.t); if (this.av || this.head) this.emotion(dt);
     }
     emotion(dt) { if (this.av) return this.facePerson(dt); if (!this.head) return; // blend shapes, lids and gaze
       const f2 = this.face2, m = EX[f2] || EX[this.mood] || EX.neutral, e = this.ex, k = dt ? 1 - Math.exp(-11 * dt) : 1, kt = dt ? 1 - Math.exp(-24 * dt) : 1, talk = this.talkT > 0 && f2 !== 'sleep' && f2 !== 'sip' ? 1 : 0, strong = EX[f2] ? 1 : lerp(.95, 1, clamp(1.5 - this.moodT * .3)), inf = this.head.morphTargetInfluences, u = this.headMat.userData.u, t = this.t;
@@ -179,7 +216,7 @@ export function createCharacters(world, opts = {}) {
         sh.position.set(sr.x - q * raise * .05, sr.y + br * .004 + raise * .11, sr.z); const ho = m.puffy ? .05 : 0;
         const qq = ik(sh, b['fo' + k], sh.position, q * (a[0] * A + ho), sr.y + a[1] * A, a[2] * AZ + s.sz, s.a1, s.a2, q * .34, -.75, -.6, 1), hb = b['ha' + k];
         const w = clamp(a[3]); if (w > .01) { q1.copy(qq).invert(); q2.setFromEuler(e1.set(a[4], a[5], a[6], 'YXZ')); q1.multiply(q2); hb.quaternion.setFromEuler(e1.set(0, 0, 0)).slerp(q1, w); const an = 2 * Math.acos(clamp(Math.abs(hb.quaternion.w))); if (an > 1.35) { q1.identity(); hb.quaternion.slerp(q1, 1 - 1.35 / an); } } else hb.quaternion.setFromEuler(e1.set(-.10, 0, q * -.06));
-        const grip = (k === 'R' && (m.handR || this.show === 'jugs')) || m.grip || (k === 'L' && (this.held || this.show)) ? 1 : 0, want = grip ? (k === 'L' && this.held === 'drink' ? .85 : 1.15) : a[1] > .02 ? .10 : .34 + .05 * Math.sin(this.t * .7 + q), c = k === 'L' ? 'cL' : 'cR'; this[c] = dt ? lerp(this[c], k === 'R' && this.finger ? 1.45 : want, 1 - Math.exp(-9 * dt)) : want; b['fg' + k].rotation.z = -q * this[c]; const ix = k === 'R' && this.finger ? .02 : this[c] * .88; b['ix' + k].rotation.z = -q * (k === 'R' ? (this.iR = dt ? lerp(this.iR, ix, 1 - Math.exp(-9 * dt)) : ix) : ix);
+        const grip = (k === 'R' && (m.handR || this.show === 'jugs')) || m.grip || (k === 'L' && (this.held || this.show)) ? 1 : 0, want = grip ? (k === 'L' && this.held === 'drink' ? .85 : 1.15) : this.anim === 'wai' ? .03 : a[1] > .02 ? .10 : .34 + .05 * Math.sin(this.t * .7 + q), c = k === 'L' ? 'cL' : 'cR'; this[c] = dt ? lerp(this[c], k === 'R' && this.finger ? 1.45 : want, 1 - Math.exp(-9 * dt)) : want; b['fg' + k].rotation.z = -q * this[c]; const ix = k === 'R' && this.finger ? .02 : this[c] * .88; b['ix' + k].rotation.z = -q * (k === 'R' ? (this.iR = dt ? lerp(this.iR, ix, 1 - Math.exp(-9 * dt)) : ix) : ix);
         const f = k === 'L' ? [x.fLx, x.fLy, x.fLz, x.fLr] : [x.fRx, x.fRy, x.fRz, x.fRr], an = s.hy - s.l1 - s.l2, dg = k === 'R', sx = q * (s.hip + (m.puffy ? .025 : .012));
         v1.set(sx + f[0] * 1.5, an + Math.max(0, f[1]) * 1.6, f[2] * 1.9 - (q > 0 ? .02 : 0)); if (lie > .001) { v2.set(dg ? -.35 + f[0] : .06, dg ? hy - .34 + f[1] : hy + .10, dg ? .34 + f[2] : .78); v1.lerp(v2, lie); }
         v1.sub(b.pelvis.position).applyQuaternion(q3.copy(b.pelvis.quaternion).invert());
@@ -219,7 +256,7 @@ export function createCharacters(world, opts = {}) {
   function spawn(type, pos, o = {}) {
     if (type === 'bank') return bank; if (type === 'cat') return cat; if (!WHO[type]) type = 'office';
     const N = WHO[type].length; let v = o.variant; if (v == null) { v = lastVar[type] == null ? Math.random() * N | 0 : (lastVar[type] + 1) % N; if (!personReady(WHO[type][v])) v = WHO[type].findIndex(personReady) < 0 ? v : WHO[type].findIndex(personReady); lastVar[type] = v; }
-    return new Char(type, pos, v);
+    return new Char(type, pos, v, o);
   }
   /* ---- optional strolling background crowd: one instanced draw call, 0 people until asked */
   const crowd = { mesh: null, list: [], set(n, { zMin = -8.5, zMax = -5.5, xRange = 9 } = {}) {
@@ -236,7 +273,7 @@ export function createCharacters(world, opts = {}) {
   function update(dt, time) {
     dt = clamp(dt || 0, 0, .05); now = time ?? now + dt; age += dt; load(); if (dt) for (const c of [...chars]) if (c.alive) c.update(dt);
     let any = false; for (let i = 0; i < DN; i++) { const d = dp[i]; if (d.l <= 0) continue; any = true; d.l -= dt; d.v -= d.g * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; if (d.y < .01) d.l = 0; const s = d.l > 0 ? d.s * clamp(d.l * 6) : 0; drops.setMatrixAt(i, dm.makeScale(s, s * (1 + Math.min(Math.abs(d.v) * .25, 1.4)), s).setPosition(d.x, d.y, d.z)); } if (any) drops.instanceMatrix.needsUpdate = true; drops.visible = any;
-    let n = 0; for (const c of chars) { if (!c.ready || n > 44) continue; const g = c.group, s = g.scale.x, put = (x, z, w, l, y = .011) => { const a = g.rotation.y; v1.set(g.position.x + x * Math.cos(a) + z * Math.sin(a), g.position.y + y, g.position.z - x * Math.sin(a) + z * Math.cos(a)); blobs.setMatrixAt(n++, dm.compose(v1, q1.setFromAxisAngle(v2.set(0, 1, 0), a), v2.set(w, 1, l))); }; if (c.isCat) put(0, -.04, .34, .46, .004); else if (c.lieT) put(0, 0, .9, 1.6); else { const k = 1 - clamp(c.jy * 2, 0, .7); put(0, .02, .78 * s * k * (c.model.puffy ? 1.3 : 1), .62 * s * k); } } blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
+    let n = 0; for (const c of chars) { if (!c.ready || c.spook || c.gone || n > 44) continue; const g = c.group, s = g.scale.x, put = (x, z, w, l, y = .011) => { const a = g.rotation.y; v1.set(g.position.x + x * Math.cos(a) + z * Math.sin(a), g.position.y + y, g.position.z - x * Math.sin(a) + z * Math.cos(a)); blobs.setMatrixAt(n++, dm.compose(v1, q1.setFromAxisAngle(v2.set(0, 1, 0), a), v2.set(w, 1, l))); }; if (c.isCat) put(0, -.04, .34, .46, .004); else if (c.lieT) put(0, 0, .9, 1.6); else { const k = 1 - clamp(c.jy * 2, 0, .7); put(0, .02, .78 * s * k * (c.model.puffy ? 1.3 : 1), .62 * s * k); } } blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     crowd.update(dt, now);
   }
   return { spawn, want, tidy, bank, cat, crowd, update, types: TYPE_IDS, variants: VARIANTS, all: chars, get pending() { return waiting.size; }, clear() { for (const c of [...chars]) if (c !== bank && c !== cat) c.remove(); } };

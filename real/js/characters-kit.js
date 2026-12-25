@@ -149,8 +149,8 @@ vec3 triN(sampler2D t, vec3 p, vec3 w, float k){ vec3 a=texture2D(t,p.zy).xyz,b=
   if (fur) { const base = m.onBeforeCompile; m.userData.u = { uLid: { value: 0 }, uPup: { value: .3 } }; m.side = T.DoubleSide; m.onBeforeCompile = sh => { base(sh); Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader.replace('attribute vec4 aN;', 'attribute vec4 aN; attribute float aShell; attribute vec3 aRoot; varying float vSh; varying vec3 vRt;').replace('vNt = aN;', 'vNt = aN; vSh = aShell; vRt = aRoot;');
     sh.fragmentShader = sh.fragmentShader.replace('float gWear;', 'float gWear; varying float vSh; varying vec3 vRt; uniform float uLid, uPup;').replace('vec3 pr; if (sc', `if (vSh > 1.5) discard;
-  if (vSh > .001) { vec3 q = vRt*430.; float hh = h31(floor(q)); vec3 fq = fract(q)-.5; if (hh < vSh*.92 || dot(fq,fq) > .34*(1.-vSh*.75)) discard; diffuseColor.rgb *= .72+.5*hh; }
-  if (kindv > 3.5) { vec2 e = vNt.zw; float er = length(e); vec3 ic = mix(vec3(.52,.40,.07), vec3(.20,.27,.06), smoothstep(.25,.8,er)); ic *= .6+.7*vn(vec3(atan(e.y,e.x)*6.,er*5.,1.)); ic *= smoothstep(1.02,.78,er); float pu = uPup*(1.-min(1.,e.y*e.y*1.7)); ic = mix(ic, vec3(.004), smoothstep(.05,-.02,abs(e.x)-pu)); float lid = mix(1.2,-1.0,uLid); ic *= .45+.55*smoothstep(lid,lid-.5,e.y); diffuseColor.rgb = mix(ic, vec3(.16,.065,.022)*(.7+.5*vn(vR*700.)), smoothstep(lid-.04,lid+.04,e.y)); diffuseColor.rgb *= 1.-.85*smoothstep(.14,.02,abs(e.y-lid)); }
+  if (vSh > .001) { vec3 q = vRt*620.; float hh = h31(floor(q)); vec3 fq = fract(q)-.5; if (hh < vSh*.92 || dot(fq,fq) > .34*(1.-vSh*.75)) discard; diffuseColor.rgb *= .72+.5*hh; }
+  if (kindv > 3.5) { vec2 e = vNt.zw; float er = length(e); vec3 ic = mix(vec3(.62,.34,.08), vec3(.30,.14,.04), smoothstep(.5,.95,er)); ic *= .6+.7*vn(vec3(atan(e.y,e.x)*6.,er*5.,1.)); ic *= smoothstep(1.02,.78,er); float pu = length(vec2(e.x/(.42+uPup*.7), e.y/.68)); ic = mix(ic, vec3(.004), smoothstep(1.08,.92,pu)); ic += vec3(1.4)*smoothstep(.22,.13,length(e-vec2(-.26,.32))); float lid = mix(1.2,-1.0,uLid); ic *= .45+.55*smoothstep(lid,lid-.5,e.y); diffuseColor.rgb = mix(ic, vec3(.72,.38,.14)*(.8+.3*vn(vR*700.)), smoothstep(lid-.04,lid+.04,e.y)); diffuseColor.rgb *= 1.-.85*smoothstep(.14,.02,abs(e.y-lid)); }
   vec3 pr; if (sc`); }; }
   m.customProgramCacheKey = () => fur ? 'char-fur' : 'char-body'; return m;
 }
@@ -168,7 +168,7 @@ function hairMaterial() {
 }
 export function setThree(THREE) { T = THREE; }
 export function initKit(THREE) {
-  if (K.body) return; T = THREE; heights(); K.strand = strandTex(); K.layers = layers(); K.body = bodyMaterial(); K.cat = bodyMaterial({ envMapIntensity: .6 }, 1); K.item = K.body; K.hair = hairMaterial();
+  if (K.body) return; T = THREE; heights(); K.strand = strandTex(); K.layers = layers(); K.body = bodyMaterial(); K.cat = bodyMaterial({ envMapIntensity: 1 }, 1); K.item = K.body; K.hair = hairMaterial();
   K.ghostBody = bodyMaterial({ transparent: true, opacity: .8, emissive: '#74c49c', emissiveIntensity: .075 }); K.ghostHair = hairMaterial(); K.ghostHair.transparent = true; K.ghostHair.opacity = .85;
   K.ghostDepth = new T.MeshBasicMaterial({ colorWrite: false });
   const c = cnv(64, 64), g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.75)'); k.addColorStop(.45, 'rgba(0,0,0,.4)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); K.blob = new T.CanvasTexture(c);

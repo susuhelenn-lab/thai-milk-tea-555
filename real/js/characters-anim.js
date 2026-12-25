@@ -7,6 +7,7 @@ const UP = -PI / 2;
 // hand setters: o = outward from body centre, y from shoulder height, z forward; w>0 gives an explicit hand rotation
 const L = (p, o, y, z, w = 0, a = 0, b = 0, c = 0) => { p.Lo = o; p.Ly = y; p.Lz = z; p.Lw = w; p.La = a; p.Lb = b; p.Lc = c; };
 const R = (p, o, y, z, w = 0, a = 0, b = 0, c = 0) => { p.Ro = o; p.Ry = y; p.Rz = z; p.Rw = w; p.Ra = a; p.Rb = b; p.Rc = c; };
+export const WAI = [PI - .35, 0, .1, -.02];
 const free = c => !c.model.handR && c.model.grip !== 'board';
 
 export function rest(p, c) {
@@ -23,14 +24,18 @@ export function idle(p, c, t) {
   p.sq += b * .011; p.crx += b * .012; p.px += sh * .026; p.prz += -sh * .035; p.crz += sh * .05; p.hrz += -sh * .05; p.hry += c.glance * (c.mood === 'neutral' ? .38 : .12); p.hrx += -.1 + b * .012; p.Ly += b * .006; p.Ry += b * .006;
   const cyc = (t + s * 2) % 9;
   switch (c.type) {
-    case 'auntie': p.cry += sin(t * 1.3 + s) * .09; if (cyc > 6.4 && cyc < 8) { const k = bump(cyc, 6.4, 8); p.Ly += k * .07; p.Ry += k * .07; p.hrz += .16 * k; p.crx -= .08 * k; } break; // "look at these numbers, dear"
-    case 'moto': if (cyc > 5 && cyc < 7.6) { const k = ss(5, 5.4, cyc) * ss(7.6, 7.2, cyc); R(p, lerp(.24, .05, k), lerp(-.35, .13, k) + sin(t * 13) * .008 * k, lerp(.07, .3, k)); p.hrz += .1 * k; } else L(p, .25, -.3, .02); break;
+    case 'auntie': p.cry += sin(t * 1.3 + s) * .09; if (cyc > 6.4 && cyc < 8) { const k = bump(cyc, 6.4, 8); p.Ly += k * .07; p.Ry += k * .07; p.hrz += .16 * k; p.crx -= .08 * k; } if (cyc > 3 && cyc < 4.8) { const k = bump(cyc, 3, 4.8); p.crx += .13 * k; p.pz += .05 * k; p.hry += .3 * k; } break; // "look at these numbers, dear"
+    case 'moto': if (cyc > 5 && cyc < 7.6) { const k = ss(5, 5.4, cyc) * ss(7.6, 7.2, cyc); R(p, lerp(.24, .27, k), lerp(-.35, .10, k), lerp(.07, .2, k), k, PI - .2, -PI / 2 + .3, -sin(t * 9) * .2 * k); p.hrz += .1 * k; } else L(p, .25, -.3, .02); break;
     case 'influencer': p.hrz += sin(t * 1.5 + s) * .1; p.hry -= .16; p.prz += sin(t * 1.5 + s) * .03; p.Ry += sin(t * 1.9) * .012; if (cyc > 5.5 && cyc < 7.5) { const k = ss(5.5, 5.8, cyc) * ss(7.5, 7.2, cyc); L(p, lerp(.24, .27, k), lerp(-.35, .16, k), lerp(.07, .24, k)); p.hrz += .14 * k; } break;
-    case 'tourist': if (cyc > 5 && cyc < 7.6) { const k = ss(5, 5.4, cyc) * ss(7.6, 7.2, cyc); L(p, lerp(.24, .16 + sin(t * 9) * .06, k), lerp(-.35, .3, k), lerp(.07, .3, k)); p.hrx -= .14 * k; } else p.hry += sin(t * .9) * .16; break;
+    case 'tourist': c.snap = 0; if (cyc > 4.6 && cyc < 7.6 && !c.held && !c.anim && !(c.talkT > 0)) { const k = ss(4.6, 5.2, cyc) * ss(7.6, 7.0, cyc); c.camUp = k; L(p, lerp(.24, .085, k), lerp(-.35, .135, k), lerp(.07, .245, k), k, lerp(0, -2.5, k), -.5 * k, 0); R(p, lerp(.24, .085, k), lerp(-.35, .135, k), lerp(.07, .245, k), k, lerp(0, -2.5, k), .5 * k, 0); p.hrx += .06 * k; c.snap = cyc > 6.3 && cyc < 6.42 ? 1 : 0; } else { c.camUp = 0; p.hry += sin(t * .9) * .16; p.hrx -= .05 + .05 * sin(t * .5); } break; // everything is a photo
     case 'office': { const n = cyc > 4 && cyc < 7.4 ? cyc - 4 : 0; if (n) { const d = ss(0, 2.5, n) * (n > 2.6 ? 0 : 1); p.hrx += d * .42; p.hrz += d * .16; p.py -= d * .02; if (n > 2.6) { p.hrx -= .16; p.sq += .04; } } p.crx += .06; p.Ly -= .02; p.Ry -= .02; break; }
-    case 'kid': p.py += abs(sin(t * 4.4 + s)) * .014; p.sq += sin(t * 8.8 + s * 2) * .014; p.prz += sin(t * 4.4 + s) * .05; if (cyc > 6 && cyc < 7.4) p.Ra -= .5 * bump(cyc, 6, 7.4); break;
+    case 'kid': p.py += abs(sin(t * 4.4 + s)) * .016; p.sq += sin(t * 8.8 + s * 2) * .014; p.prz += sin(t * 4.4 + s) * .06; p.hrz += sin(t * 2.2 + s) * .09; if (cyc > 6 && cyc < 7.4) p.Ra -= .5 * bump(cyc, 6, 7.4); break;
     case 'elephant': p.prz += sin(t * 1.7 + s) * .05; p.cry += sin(t * 1.7 + s + 1) * .1; p.sq += sin(t * 3.4) * .016; break;
-    case 'student': L(p, .14, -.1, .19); R(p, .14, -.1, .19); p.cry += sin(t * 1.2 + s) * .07; break;
+    case 'student': { const k = c.talkT > 0 ? 0 : 1; L(p, .115, -.155, .165, 1, -2.75, -.25, 0); if (k) R(p, .115, -.155, .165, 1, -2.75, .25, 0); p.cry += sin(t * 1.2 + s) * .07; p.sq += abs(sin(t * 2.4)) * .006; if (cyc > 6 && cyc < 7.6) { const q = bump(cyc, 6, 7.6); p.hrx += .2 * q; p.hrz += .1 * q; } break; } // hands on the rucksack straps, shy
+    case 'boss': { L(p, .10, -.30, .20, 1, UP - .1, -.7, 0); p.crx -= .05; p.hrx -= .07; p.hrz -= .05; if (cyc > 5 && cyc < 7.4) { const k = ss(5, 5.4, cyc) * ss(7.4, 7, cyc); R(p, lerp(.24, .10, k), lerp(-.35, .02, k), lerp(.07, .20, k)); p.hrz += .1 * k; } break; } // chin up, fingers to the pearls
+    case 'guard': p.crx -= .06; p.py += .004; if (cyc > 5.4 && cyc < 7) { const k = ss(5.4, 5.65, cyc) * ss(7, 6.7, cyc); R(p, lerp(.24, .15, k), lerp(-.35, .235, k), lerp(.07, .12, k), k, PI - .35, .2, -.75 * k); } break; // stands to attention, salutes everyone, even cats
+    case 'me': if (cyc > 5 && cyc < 6.8) { const k = bump(cyc, 5, 6.8); p.crx -= .05 * k; p.sq += .03 * k; p.hrx -= .08 * k; } p.hrz += sin(t * .9) * .05; break; // a breath, then on with it
+    case 'nak': p.hrz += .12 + sin(t * .7) * .05; p.prz += sin(t * .6) * .03; L(p, .06, -.27, .20); R(p, .06, -.29, .22); break;
     case 'grandma': L(p, .03, -.23, .21); R(p, .03, -.25, .23); p.hrz += sin(t * .8) * .05; p.prz += sin(t * .7) * .02; break;
   }
 }
@@ -53,6 +58,11 @@ export function walk(p, c, ph, v) { // ph = stride phase
 }
 
 const A = {
+  wai(p, c, t) { // the Thai greeting: palms together at the chest, the head bows to the fingertips, then a smile
+    const q = t % 7.5, k = ss(.1, .75, q) * ss(6.2, 5.5, q), bow = ss(.8, 1.5, q) * ss(3.3, 2.5, q);
+    L(p, lerp(.2, WAI[3], k), lerp(-.3, -.085, k), lerp(.1, .235, k), k, WAI[0], WAI[1], WAI[2]); R(p, lerp(.2, WAI[3], k), lerp(-.3, -.085, k), lerp(.1, .235, k), k, WAI[0], -WAI[1], -WAI[2]);
+    p.crx += .15 * bow; p.hrx += .2 * bow - .03; p.hry = 0; p.hrz = 0; if (!bow && c.mood === 'neutral') c.face2 = 'happyface';
+  },
   take(p, c, t) { if (t > .75) return false; const k = ss(0, .3, t); L(p, lerp(.2, .1, k), lerp(-.3, -.12, k), lerp(.1, .44, k), 1, UP + .12, -.2, 0); p.crx += .1 * k; p.hrx += .06 * k; }, // reaches over for the cup
   wave(p, c, t) {
     if (t > 1.9) return false; const k = ss(.1, .32, t) * ss(1.9, 1.6, t), an = bump(t, 0, .2);
@@ -141,7 +151,7 @@ const B = {
   wave: A.wave, jump: A.jump, stomp: A.stomp, sip: A.sip, impatient: A.impatient,
 };
 export const ANIMS = { customer: A, bank: B };
-export const LIE = new Set(['hammock', 'snore', 'phone']), STAND = new Set(['work', 'awake', 'dance', 'jump', 'stomp', 'impatient']), LOOPS = new Set(['impatient', 'dance', 'film', 'hammock', 'snore', 'phone', 'work', 'awake', 'sit', 'sleep', 'tail', 'stare']);
+export const LIE = new Set(['hammock', 'snore', 'phone']), STAND = new Set(['work', 'awake', 'dance', 'jump', 'stomp', 'impatient']), LOOPS = new Set(['wai', 'impatient', 'dance', 'film', 'hammock', 'snore', 'phone', 'work', 'awake', 'sit', 'sleep', 'tail', 'stare']);
 
 /* -------------------------------------------------------------- the cat */
 export const CKEYS = ['hy', 'hz', 'hrx', 'hrz', 'cx', 'cy', 'cz', 'crx', 'crz', 'nx', 'ny', 'nz', 'nrx', 'nry', 'nrz', 'Lx', 'Ly', 'Lz', 'Rx', 'Ry', 'Rz', 't1', 't2', 't3', 't4', 't5', 'u1', 'u2', 'u3', 'u4', 'u5', 'er', 'sq'];

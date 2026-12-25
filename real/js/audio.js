@@ -13,18 +13,18 @@ const SFX = {
   pull: ['x_pull', .6], soda: ['x_soda', .5], ice: ['x_ice', .55], sugar: ['x_ice', .26, 1.5], pearl: ['x_ice', .34, .72], jelly: ['x_cup', .5, .72],
   pack: ['x_pack', .55], serve: ['x_cup', .5, .9], perfect: ['x_perfect', .5], combo: ['x_perfect', .38, 1.26], line: ['x_perfect', .24, 1.5],
   wrong: ['x_wrong', .45], fail: ['x_wrong', .3, .84], angry: ['x_angry', .6], coin: ['x_coin', .34], click: ['x_click', .3], trash: ['x_cup', .5, .64],
-  hit: ['x_hit', .75], bonk: ['x_hit', .55, .8], splash: ['x_splash', .55], power: ['x_power', .55], laugh: ['x_laugh', .8], meow: ['x_meow', .5],
+  hit: ['x_hit', .75], bonk: ['x_hit', .55, .8], splash: ['x_splash', .55], power: ['x_power', .55], laugh: ['x_laugh', .8], meow: ['x_meow', .5], bell: ['x_bell', .5],
   thunder: ['x_thunder', .8], tuk: ['x_tuk', .4], horn: ['x_horn', .4, 1, [0, .17]], farhorn: ['x_horn', .07, .8, [0, .2]]
 };
-const LOOPS = { pour: .5, rain: .42, crowd: .4, traffic: .34, moto: .3 };
-const TRACKS = ['title', 'night0', 'night1', 'night2', 'ending', 'ride'];
+const LOOPS = { pour: .5, rain: .42, crowd: .4, traffic: .34, moto: .3, sizzle: .3 };
+const TRACKS = ['title', 'night0', 'night1', 'night2', 'ending', 'ride', 'mask'];
 const MUSIC = .17, DUCKED = .4, VOICE = 1.25;
 
 export function createAudio() {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
   const wanted = []; let ctx = null, master, musicBus, duck, sfxBus, voiceBus, muffle, loopBus, noiseBuf, book = null, opened = null;
   let muted = false, song = null, track = null, duckEnd = 0, shoutT = 0, lastShout = -1;
-  const want = new Set(), live = {}, rates = {}, lastPlay = {}, speaking = new Map();
+  const want = new Set(), covered = new Set(), live = {}, rates = {}, lastPlay = {}, speaking = new Map();
   const bytes = new Map(), decoded = new Map(), queue = []; let busy = 0;
 
   const safe = (fn, or) => (...a) => { try { return fn(...a) ?? or; } catch { return or; } }; // sound must never break the game
@@ -111,7 +111,7 @@ export function createAudio() {
     while (speaking.size > 2) hush(speaking.keys().next().value);
     load(file).then(safe(buf => {
       if (!buf || speaking.get(who) !== token || !ready() || ctx.currentTime - asked > 1.6) { if (speaking.get(who) === token) speaking.delete(who); return; }
-      const s = token.s = source(buf, { to: who === 'elephant' ? muffle : voiceBus }); duckFor(buf.duration);
+      const s = token.s = source(buf, { to: who === 'elephant' || covered.has(who) ? muffle : voiceBus }); duckFor(buf.duration);
       s.onended = () => { if (speaking.get(who) === token) speaking.delete(who); };
     }));
     return dur;
@@ -165,6 +165,8 @@ export function createAudio() {
     /** Plays "one <drink> please" in that customer's voice. Returns seconds, 0 if there is none. */
     want: safe(names => { for (const n of names) if (!wanted.includes('p_' + n + '.mp3')) wanted.push('p_' + n + '.mp3'); if (book) { const have = new Set(Object.values(book.packs).map(k => k[0])); preload(wanted.filter(f => have.has(f))); } }), // only the voices the next stage needs
     order: safe((type, drink) => { if (!book) return 0; preload(voiceFiles(type)); return speak(book.orders[type]?.[drink], type); }, 0),
+    /** who is speaking through a mask: 'moto', 'king'... */
+    cover: safe((who, on = true) => { if (on) covered.add(who); else if (who) covered.delete(who); else covered.clear(); }),
     voice() { /* kept for callers: people without a recording stay quiet */ }
   };
 }

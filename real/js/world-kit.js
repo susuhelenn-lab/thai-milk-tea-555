@@ -46,14 +46,14 @@ export function sag(a, b, drop, n = 12) { // hanging cable points
 }
 
 // ---------- atlas ----------
-export function createAtlas(renderer, W = 2048, H = 2048) {
-  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+export function createAtlas(renderer, W = 2048, H = 2048) { // laid out on a 2048 grid, painted finer so signs stay readable up close
+  const canvas = document.createElement('canvas'), fine = Math.min(innerWidth, innerHeight) < 560 ? 1.5 : 2; canvas.width = W * fine; canvas.height = H * fine;
   const ctx = canvas.getContext('2d');
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const regs = []; let x = 24, y = 4, rowH = 0;
-  const paint = r => { ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip(); ctx.translate(r.x, r.y); r.draw(ctx, r.w, r.h); ctx.restore(); };
-  const fillBase = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 20, 20); };
+  const paint = r => { ctx.save(); ctx.scale(fine, fine); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip(); ctx.translate(r.x, r.y); r.draw(ctx, r.w, r.h); ctx.restore(); };
+  const fillBase = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 20 * fine, 20 * fine); };
   fillBase();
   return {
     tex, white: [8 / W, 1 - 8 / H],

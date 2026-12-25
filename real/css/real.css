@@ -41,7 +41,7 @@
 .tui .tu-hint{color:var(--cream);background:var(--glass);border:1px solid var(--line);border-radius:12px;box-shadow:none;font-weight:500;text-shadow:none;padding:8px 16px 8px 10px}.tui .tu-hic{animation:none}
 .tui .tu-hand{display:none}
 .tui .tu-sub{color:var(--cream);background:rgba(12,10,9,.66);border:0;border-radius:10px;box-shadow:none;padding:8px 16px}.tui .tu-subw{background:none;padding:0;color:var(--yellow);font-weight:500}.tui .tu-subt{font-size:17px}
-.tui .tu-choice{color:var(--cream);background:rgba(18,15,13,.9);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 50px rgba(0,0,0,.5);padding:18px}.tui .tu-ctitle{font-weight:500;margin-bottom:4px}
+.tui .tu-choice{}.tui .tu-ctitle{font-weight:500;margin-bottom:4px}
 .tui .tu-opt,.tui .tu-opt:nth-of-type(2n){background:rgba(255,245,230,.09);box-shadow:none;font-weight:500}.tui .tu-optn{background:none;border:0;color:var(--yellow)}
 .tui .tu-mtip{background:var(--glass);border:0;color:var(--cream);font-weight:500;border-radius:8px}.tui .tu-hotnow .tu-mtip{background:var(--yellow);color:var(--ink);transform:none}.tui .tu-prog{border:0;height:6px;background:rgba(255,255,255,.25)}
 /* speech */
@@ -51,9 +51,9 @@
 .tui .tu-lw{-webkit-text-stroke:0;font-weight:600;color:var(--cream)!important;text-shadow:0 2px 18px rgba(0,0,0,.6);opacity:.85}
 .tui .tu-lvbadge{border:0;font-weight:600}.tui.tu-onair .tu-under::after{border-width:2px}
 /* sheets */
-.tui .tu-dark{background:rgba(8,6,5,.78)}.tui .tu-dim2{background:rgba(8,6,5,.55)}
+
 .tui .tu-h{font-weight:600}.tui .tu-hlight{-webkit-text-stroke:0;color:var(--cream);font-size:30px}
-.tui .tu-sheet{color:var(--cream);background:#1d1815;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}.tui .tu-nap{display:none}.tui .tu-helpn{background:none;border:0;color:var(--yellow)}
+.tui .tu-nap{display:none}.tui .tu-helpn{background:none;border:0;color:var(--yellow)}
 .tui .tu-album .tu-h{text-shadow:none}.tui .tu-count{background:none;border:0;color:var(--yellow);transform:none;font-weight:500}
 .tui .tu-card{transform:none;color:var(--cream);background:rgba(255,245,230,.07);border:1px solid var(--line);border-radius:10px;box-shadow:none}.tui .tu-cpic{border:0;border-radius:6px}.tui .tu-cname{font-weight:600}.tui .tu-chint{color:rgba(243,234,219,.68)}.tui .tu-lock{background:rgba(255,245,230,.03)}.tui .tu-lock .tu-cpic{background:#120e0c}
 .tui .tu-lang{border:1px solid var(--line);border-radius:12px;background:var(--glass);box-shadow:none}.tui .tu-langb,.tui .tu-langb:hover,.tui .tu-langb:active{border:0;border-radius:0;box-shadow:none;background:none;font-weight:500}.tui .tu-langb.tu-on,.tui .tu-langb[aria-pressed="true"]{background:var(--cream);color:var(--ink);text-shadow:none}
@@ -61,8 +61,8 @@
 .tui .tu-phone{background:#e9e4dd;border:7px solid #0d0c0c;box-shadow:0 0 0 1px #4a4542,0 30px 80px rgba(0,0,0,.6)}.tui .tu-pbar{background:#2b2724}.tui .tu-log{background:#d9d3cb}
 .tui .tu-ava{border:0;background:#b9aea3}.tui .tu-mb{border:0;border-radius:4px 16px 16px 16px;font-size:15.5px}.tui .tu-from-me .tu-mb{background:#b9dfae;border-radius:16px 4px 16px 16px}.tui .tu-mname{color:#5b5149}
 .tui .tu-hang{align-self:center;margin:0;padding:0;animation:tu-fade .6s}.tui .tu-ropes{display:none}.tui .tu-nsign{background:none;border:0;box-shadow:none;text-shadow:0 2px 24px #000}.tui .tu-nn{background:none;border:0;transform:none;font-weight:500;color:var(--yellow)}.tui .tu-nt{font-weight:600;-webkit-text-stroke:0;text-shadow:0 2px 24px #000}
-.tui .tu-receipt{font-weight:500}.tui .tu-receipt .tu-btn{background:#c9602a}
-.tui .tu-pcard{border:0;border-radius:6px;box-shadow:0 30px 90px rgba(0,0,0,.6)}.tui .tu-ppic{border:0}.tui .tu-pright .tu-btn{background:#2b2420}.tui .tu-new{border:0;transform:none;border-radius:4px;font-weight:600}.tui .tu-pright{border-left-width:1px}
+.tui .tu-receipt{font-weight:500}
+.tui .tu-ppic{border:0}.tui .tu-new{border:0;transform:none;border-radius:4px;font-weight:600}.tui .tu-pright{border-left-width:1px}
 /* title wordmark */
 .tui .tu-neon{font-weight:600;line-height:1;color:#fff3df;white-space:nowrap;font-size:clamp(52px,7vw,92px);letter-spacing:.01em;text-shadow:0 0 6px rgba(255,190,110,.9),0 0 22px rgba(255,130,50,.75),0 0 60px rgba(255,100,30,.5)}
 .tui .tu-neon b{font-weight:600;margin-left:.16em;color:#ffe3ea;text-shadow:0 0 6px rgba(255,130,160,.95),0 0 22px rgba(255,60,110,.75),0 0 60px rgba(255,40,100,.5)}
@@ -83,3 +83,44 @@ img.tu-face { display: block; width: 100%; height: 100%; object-fit: cover; bord
 .tui .tu-drop{filter:blur(2.5px)}
 @media (orientation:landscape) and (max-height:640px){.tui .tu-toasts{top:56%}.tui .tu-toasts.up{top:48%}}
 @media (orientation:portrait){.tui .tu-toasts{top:52%}.tui .tu-toasts.up{top:50%}}
+
+/* ---------- menu board and order slips: lacquered teak, brass line, photographed ingredients ---------- */
+.tui .tu-ph{display:block;width:100%;height:100%;background:url(../img/ic.webp) 0 0/700% 400% no-repeat;position:relative}
+.tui .tu-off0::after{content:'';position:absolute;left:12%;right:12%;top:50%;height:7%;min-height:2px;border-radius:9px;background:#d8402f;transform:rotate(-38deg);box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.tui .tu-picker{padding:12px 16px 16px;border:1px solid #b98838;border-radius:16px;
+  background:radial-gradient(120% 90% at 50% 0,rgba(255,196,120,.16),transparent 60%),repeating-linear-gradient(91deg,rgba(255,220,170,.030) 0 1px,transparent 1px 5px,rgba(0,0,0,.05) 5px 6px,transparent 6px 13px),linear-gradient(180deg,#4a2a1a,#2c170e);
+  box-shadow:inset 0 0 0 4px #2a160d,inset 0 0 0 5px rgba(222,176,100,.55),inset 0 1px 0 5px rgba(255,230,180,.10),0 16px 40px rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none}
+.tui .tu-tray .tu-ptitle,.tui .tu-ptitle{font-weight:600;font-size:17px;letter-spacing:.06em;color:#f7dfae;text-shadow:0 1px 2px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:12px}
+.tui .tu-ptitle::before,.tui .tu-ptitle::after{content:'';width:46px;height:9px;background:linear-gradient(90deg,transparent,#e6b868) 0 50%/36px 1px no-repeat,radial-gradient(circle,#e6b868 0 3px,transparent 3.6px) 100% 50%/9px 9px no-repeat}
+.tui .tu-ptitle::before{border-right:0;box-shadow:none}.tui .tu-ptitle::after{transform:scaleX(-1)}
+.tui .tu-level,.tui .tu-level:nth-child(n){overflow:hidden;gap:0;width:128px;min-height:136px;padding:6px 6px 10px;color:#3a2115;border:1px solid #b98838;border-radius:11px;
+  background:radial-gradient(85% 58% at 50% 34%,#fffdf6,rgba(255,250,236,0)),linear-gradient(180deg,#f8ecd2,#e6cfa4);
+  box-shadow:inset 0 0 0 3px rgba(255,252,240,.75),inset 0 -10px 18px rgba(150,95,40,.18),0 3px 0 #7a4f22,0 7px 14px rgba(0,0,0,.4)}
+.tui .tu-level:hover{background:radial-gradient(85% 58% at 50% 34%,#fff,rgba(255,250,236,0)),linear-gradient(180deg,#fff5df,#f0dab0)!important}
+.tui .tu-level:active{transform:translateY(2px);box-shadow:inset 0 0 0 3px rgba(255,252,240,.75),0 1px 0 #7a4f22,0 3px 8px rgba(0,0,0,.4)}
+.tui .tu-tray .tu-level .tu-bi,.tui .tu-level .tu-bi{width:82px;height:82px}
+.tui .tu-tray .tu-lvn,.tui .tu-lvn{font-weight:600;font-size:16px;color:#3a2115}.tui .tu-lvs{color:#7a5433;font-weight:500}
+.tui .tu-lvth{font-size:12px;line-height:1.25;font-weight:500;color:#9a5a24}.tui .tu-lvth:empty{display:none}
+.tui .tu-key{left:8px;top:7px;width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:#5a2f1a;color:#f7dfae;font-size:11px;font-weight:600}
+.tui .tu-want{outline:3px solid #ffc94f;outline-offset:1px;background:radial-gradient(85% 58% at 50% 34%,#fff,rgba(255,246,214,0)),linear-gradient(180deg,#fff0c4,#f3cf7e)!important;box-shadow:inset 0 0 0 3px rgba(255,252,240,.8),0 3px 0 #9a6420,0 0 22px rgba(255,196,80,.55)}
+.tui .tu-one .tu-level{flex-direction:row;gap:12px;min-height:76px;width:240px;padding:4px 14px;background:linear-gradient(180deg,#e07a35,#b9501d)!important;border-color:#ffd59a;box-shadow:inset 0 0 0 2px rgba(255,235,200,.25),0 3px 0 #6f2d0e,0 8px 16px rgba(0,0,0,.4)}
+.tui .tu-one .tu-level .tu-bi{width:62px;height:62px}.tui .tu-tray .tu-one .tu-lvn,.tui .tu-one .tu-lvn{color:#fff6e2;font-size:18px}.tui .tu-one .tu-lvth{display:none}
+/* slip */
+.tui .tu-paper,.tui .tu-active .tu-paper{padding:0 0 12px;background:repeating-linear-gradient(0deg,rgba(120,84,40,.028) 0 1px,transparent 1px 3px),linear-gradient(178deg,#fffdf6,#f3e9d5)}
+.tui .tu-slip:not(.tu-active) .tu-paper{background:linear-gradient(178deg,#ebe3d3,#d6cab4)}
+.tui .tu-slh{gap:7px;min-height:46px;padding:4px 10px 4px 8px;border-bottom:0;background:linear-gradient(180deg,#a8381f,#842513);box-shadow:inset 0 -2px 0 #e6b868}
+.tui .tu-slip:not(.tu-active) .tu-slh{background:linear-gradient(180deg,#7d4a3a,#61372a)}
+.tui .tu-sln{color:#fff3d9;letter-spacing:.02em}.tui .tu-sld{width:40px;height:40px}
+.tui .tu-slf{border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #e6b868}
+.tui .tu-make{margin:6px 8px 0;padding-bottom:5px;border-bottom:1px dashed rgba(90,55,25,.35)}.tui .tu-cells{margin:5px 8px 7px}
+.tui .tu-ci{width:34px;height:34px}.tui .tu-cl{color:#3a2417;font-weight:600}
+.tui .tu-fuse{margin:0 10px;height:4px;background:rgba(80,50,20,.16)}
+@media (max-width:600px) and (orientation:portrait){
+  .tui .tu-picker{padding:9px 12px 13px}.tui .tu-level,.tui .tu-level:nth-child(n){width:auto;min-height:122px;padding:5px 2px 8px}.tui .tu-tray .tu-level .tu-bi,.tui .tu-level .tu-bi{width:66px;height:66px}.tui .tu-tray .tu-lvn,.tui .tu-lvn{font-size:15px}.tui .tu-lvth{font-size:11px}
+  .tui .tu-one .tu-level{min-height:70px;width:230px}.tui .tu-sld{width:34px;height:34px}.tui .tu-slf{position:static;width:26px;height:26px}.tui .tu-slh{min-height:40px;padding:3px 7px 3px 5px}.tui .tu-ci{width:30px;height:30px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .tui .tu-picker{padding:6px 12px 10px}.tui .tu-level,.tui .tu-level:nth-child(n){width:112px;min-height:84px;padding:2px 4px 5px}.tui .tu-tray .tu-level .tu-bi,.tui .tu-level .tu-bi{width:48px;height:48px}.tui .tu-lvth{display:none}
+  .tui .tu-one .tu-level{min-height:56px}.tui .tu-one .tu-level .tu-bi{width:44px;height:44px}
+  .tui .tu-slh{min-height:27px;padding:1px 6px}.tui .tu-sld{width:24px;height:24px}.tui .tu-ci{width:22px;height:22px}.tui .tu-make{margin:3px 5px 0;padding-bottom:2px}.tui .tu-cells{margin:2px 5px 4px}
+}
