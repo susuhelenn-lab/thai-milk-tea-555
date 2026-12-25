@@ -127,6 +127,12 @@ export function createAudio() {
     const t = ctx.currentTime, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = gain(0, sfxBus); s.buffer = noiseBuf; s.loop = true; b.type = 'bandpass'; b.Q.value = .8;
     b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * .35); g.gain.linearRampToValueAtTime(0, t + len); s.connect(b); b.connect(g); s.start(t, Math.random()); s.stop(t + len);
   }
+  function moo(k = 1, n = 1.5) { // a water buffalo with an opinion; higher and shorter, an elephant
+    const t = ctx.currentTime, g = gain(0, sfxBus), o = ctx.createOscillator(), o2 = ctx.createOscillator(), w = ctx.createOscillator(), wg = gain(3, o.frequency); o.type = 'sawtooth'; o2.type = 'triangle'; w.frequency.value = 5; w.connect(wg); wg.connect(o2.frequency);
+    for (const q of [o, o2]) { q.frequency.setValueAtTime(92 * k, t); q.frequency.linearRampToValueAtTime(138 * k, t + n * .23); q.frequency.linearRampToValueAtTime(126 * k, t + n * .63); q.frequency.linearRampToValueAtTime(82 * k, t + n); }
+    for (const [f0, f1, Q, v] of (k > 1 ? [[900, 1700, 2, .4], [2400, 3000, 4, .2]] : [[240, 520, 3, .5], [700, 980, 5, .16]])) { const b = ctx.createBiquadFilter(), k = gain(v, g); b.type = 'bandpass'; b.Q.value = Q; b.frequency.setValueAtTime(f0, t); b.frequency.linearRampToValueAtTime(f1, t + .5); b.frequency.linearRampToValueAtTime(f0, t + n); o.connect(b); o2.connect(b); b.connect(k); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .22); g.gain.setValueAtTime(.9, t + n * .66); g.gain.linearRampToValueAtTime(0, t + n); for (const q of [o, o2, w]) { q.start(t); q.stop(t + n + .05); }
+  }
   const AIR = { slipper: [500, 1500, .3, .22], whoosh: [400, 1600, .3, .2], skid: [1500, 600, .35, .14] };
   const bare = t => String(t ?? '').trim().replace(/^(พี่)?แบงค์\s*[:：]\s*/, '');
 
@@ -143,6 +149,7 @@ export function createAudio() {
     sfx: safe(name => {
       if (!ready()) return; const now = ctx.currentTime;
       if (now - (lastPlay[name] ?? -1) < .05) return; lastPlay[name] = now;
+      if (name === 'moo') return void moo(); if (name === 'trumpet') return void moo(5.2, 1.1);
       if (AIR[name]) return void air(...AIR[name]);
       const d = SFX[name]; if (!d || !book) return; const [f, vol, rate = 1, times = [0]] = d;
       load(book.sfx[f][0]).then(safe(b => { if (b && ready() && ctx.currentTime - now < .4) for (const at of times) source(b, { vol, rate: rate * rnd(.97, 1.03), at, pan: name === 'farhorn' ? rnd(-.9, .9) : 0 }); }));
