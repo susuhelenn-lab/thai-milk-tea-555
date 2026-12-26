@@ -43,7 +43,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#14100e;overscroll-beh
 <script type="module">
 // fonts never hold up the first picture
 window.fontsReady=new Promise(ok=>{const f=document.getElementById('fonts'),done=()=>{f.media='all';ok()};if(f.sheet)done();else{f.onload=done;f.onerror=ok;setTimeout(ok,6000)}});
-import('./js/main.js').catch(e=>{console.error(e);const b=document.getElementById('boot');if(!b)return;b.innerHTML='遊戲沒有開起來<br>เปิดเกมไม่ได้<br><button type="button">再試一次 ลองใหม่</button>';b.querySelector('button').onclick=()=>location.reload()});
+// a style file lost on a weak connection is fetched again, in its own place, before the game opens
+const has=l=>{try{return !!l.sheet&&l.sheet.cssRules.length>0}catch{return false}},rest=ms=>new Promise(r=>setTimeout(r,ms));
+const style=async l=>{const href=l.getAttribute('href');for(let i=0;i<5;i++){if(has(l))return;if(i)await rest(i*400);const n=document.createElement('link');n.rel='stylesheet';n.href=href+'?again='+i;const done=new Promise(r=>{n.onload=n.onerror=r;setTimeout(r,8000)});l.replaceWith(n);l=n;await done}if(!has(l))throw Error('style '+href)};
+Promise.all([...document.querySelectorAll('link[rel=stylesheet]:not(#fonts)')].map(style)).then(()=>import('./js/main.js')).catch(e=>{console.error(e);const b=document.getElementById('boot');if(!b)return;b.innerHTML='遊戲沒有開起來<br>เปิดเกมไม่ได้<br><button type="button">再試一次 ลองใหม่</button>';b.querySelector('button').onclick=()=>location.reload()});
 </script>
 </body>
 </html>
