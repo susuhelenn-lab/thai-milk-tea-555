@@ -42,7 +42,7 @@ const wet = (m, moto) => { // eyes are glossy, lips a little, skin is not
   m.onBeforeCompile = s => { fill(s); s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   #ifdef USE_MAP
   { float hairK = 1. - smoothstep(.10, .17, max(diffuseColor.r, diffuseColor.g)); roughnessFactor = mix(roughnessFactor, .86, hairK); }
-  { vec2 e = vMapUv - vec2(${moto ? '.2,.295' : '.264,.068'}); float k = 1. - smoothstep(.028, .05, length(e)); roughnessFactor = mix(roughnessFactor, .05, k); totalEmissiveRadiance += diffuseColor.rgb * k * .30 + vec3(1., .97, .92) * k * smoothstep(.78, .95, diffuseColor.g) * .5; }
+  { vec2 e = vMapUv - vec2(${moto ? '.19,.283' : '.264,.068'}); float k = 1. - smoothstep(.028, .05, length(e)); roughnessFactor = mix(roughnessFactor, .05, k); totalEmissiveRadiance += diffuseColor.rgb * k * .30 + vec3(1., .97, .92) * k * smoothstep(.78, .95, diffuseColor.g) * .5; }
   #endif`); }; m.customProgramCacheKey = () => 'eye' + moto; return m;
 };
 /** rounds hair and skull: long edges are split and the new points lifted onto the curve the normals describe, so no outline shows corners */
