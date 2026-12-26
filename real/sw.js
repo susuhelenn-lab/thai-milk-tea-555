@@ -1,6 +1,6 @@
 // Code: newest from the network, the stored copy when there is none. Pictures, people and sound: stored copy first.
 // __MEDIA__ and __CODE__ are filled in when the game is published, so a changed file is always fetched again.
-const MEDIA = 'tea-real-media-dda0fbb28c', CODE = 'tea-real-code-ac059a51c6', FONT = 'tea-real-font', here = new URL('./', self.location).href;
+const MEDIA = 'tea-real-media-8c789d580d', CODE = 'tea-real-code-709cccf4a4', FONT = 'tea-real-font', here = new URL('./', self.location).href;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('tea-real-') && ![MEDIA, CODE, FONT].includes(k)) await caches.delete(k); await self.clients.claim(); })()));
 const keep = async (name, key, res) => { if (res.ok && res.status === 200) { const c = await caches.open(name); await c.put(key, res.clone()).catch(() => {}); } return res; };
