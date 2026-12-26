@@ -11,6 +11,7 @@ import { lucky, TEXT as LUCK } from './lucky.js';
 import { CUSTOMERS as SIDE, ENDINGS as SIDE_END } from './lines.js';
 import { CUSTOMERS as FEST, ENDINGS as FEST_END, TELLS, WORDS } from './fest.js';
 import { createSnacks } from './snack.js';
+import { createFoe, FOES } from './boss.js';
 
 const D = { ...DATA, CUSTOMERS: { ...DATA.CUSTOMERS, ...SIDE, ...FEST }, ENDINGS: [...DATA.ENDINGS, ...SIDE_END, ...FEST_END], HELP: [...DATA.HELP,
   { zh: '看上面的點單，照順序點下面的按鈕，點一下就好。點錯了按退回。叫 Bank 哥沒反應？再按一次就丟拖鞋。', th: 'ดูออเดอร์ด้านบน แล้วแตะปุ่มด้านล่างตามลำดับ แตะครั้งเดียวพอ แตะผิดกดย้อนกลับ เรียกพี่แบงค์แล้วเงียบ? กดอีกทีรองเท้าลอยไปเอง' },
@@ -69,7 +70,7 @@ function goTitle() {
   greeter = chars.spawn('office', new world.THREE.Vector3(0, 0, -2.2), { variant: 1 }); greeter.play('wai').setMood('happy');
 }
 let greeter = null; // someone greets you with a wai on the title screen
-function cleanup() { greeter?.remove(); greeter = null; snacks.clear();
+function cleanup() { foe.clear(); eye = null; greeter?.remove(); greeter = null; snacks.clear();
   stages.idle(); audio.cover(null, false); chars.bank.away = false;
   if (!G) return;
   G.customers.forEach(c => { ui.clearBubble('c' + c.id); c.char.remove(); }); ui.clearBubbles(); G.cast = [];
@@ -100,7 +101,7 @@ function startNight(n) {
   phase = 'overlay'; look(0, -.12);
   world.setFest(!!S.fest); snacks.start(S); chars.bank.away = !!S.noBank; world.setNight(S.look ?? n); world.setWeather(N.weather); world.setPower(true); world.setShrine(!!S.line || n === 0 || !!G.flags.shrine); world.setCup(null); ui.blackout(false);
   ui.setCupInfo(null); ui.rain(N.weather === 'rain'); ui.hudVisible(false);
-  chars.bank.play('hammock'); chars.cat.play('sit');
+  chars.bank.play('hammock'); chars.cat.play('sit'); foe.gloom(S.line === 'ghost');
   audio.music(tune()); if (S.mask) for (const w in TELLS) audio.cover(w);
   const card = () => stages.intro(G.si, () => {
     phase = 'play'; ui.hudVisible(true); hud(); guide(); audio.loop('crowd', true); audio.loop('rain', N.weather === 'rain'); if (document.hidden && !DEV) setPause(true);
@@ -184,6 +185,8 @@ function hud() { ui.hud({ money: G.money, goal: G.stage.endless ? 0 : G.stage.li
 }
 
 /* ---------- customers ---------- */
+const foe = createFoe({ root: document.getElementById('ui'), tr, audio, camera, G: () => G, bubble, say, aim, toast: (t, k) => ui.toast(t, k), money, heart, above, buzz, shake: k => world.shake(k), burst: (k, v) => world.burst(k, v), chars,
+  spill() { if (!G.cup) return; release(); stopPull(); setCup(null); audio.sfx('splash'); ui.pickLevel(null, null); guide(); } });
 const snacks = createSnacks({ world, audio, ui, tr, G: () => G, money, heart, above, buzz, glance, playing: () => phase === 'play', known: () => stages.vet() });
 const FOLK = ['auntie', 'moto', 'influencer', 'tourist', 'office', 'student'];
 const pool = n => n === 2 ? [...FOLK, 'kid', 'kid', 'elephant'] : FOLK;
@@ -228,7 +231,7 @@ function parade() { // villagers in masks dance past behind the queue; they are 
 function spawnBoss() {
   const type = G.stage.boss; if (type === 'king') audio.cover('king');
   const c = { id: ++custId, type, order: newOrder(), char: chars.spawn(type, new THREE.Vector3(0, 0, -8.5), { variant: 1, ...(type === 'king' && { mask: 4 }) }), state: 'queue', slot: -1, patience: 105, nag: 12 };
-  c.max = c.patience; G.boss = c; stages.bossIn(); audio.sfx('thunder'); world.shake(.35);
+  c.max = c.patience; G.boss = c; if (FOES[type]) foe.enter(c); else stages.bossIn(); audio.sfx('thunder'); world.shake(.35);
   G.customers.filter(x => x.state === 'queue').forEach(x => leave(x, 'neutral')); G.customers.unshift(c);
   const at = G.customers.filter(x => x.slot >= 0); // no free place at the counter: someone steps back in line for the boss
   if (at.length >= 3) { const y = at.find(x => x !== G.active && !x.cook && x.slot === 1) || at.find(x => x !== G.active && !x.cook) || at.find(x => x !== G.active), mid = at.find(x => x.slot === 1);
@@ -288,18 +291,19 @@ function serve(c, guess) {
   const bad = check(c.order, G.cup), price = D.DRINKS[c.order.drink].price, v = c.char.headPos(), C = D.CUSTOMERS[c.type];
   const other = bad.length && G.customers.find(x => x !== c && x.state === 'ordered' && !check(x.order, G.cup).length);
   if (other) return serve(other);
-  audio.sfx('serve'); G.served++; G.nightServed++;
+  audio.sfx('serve'); G.served++; G.nightServed++; const fast = !bad.length && foe.paid(c);
   const { perfect, pack, topping } = G.cup, g = G, hex = D.DRINKS[c.order.drink].color; if (c === G.boss && G.bossDone) c.char.setDrink?.(null); world.giveCup(() => c.char.handPos(), () => { if (G !== g || !c.char.group.parent || (bad.length && c.state !== 'gone')) return; c.char.setDrink?.(hex, pack, topping); if (!bad.length) c.char.play(pickOne(['jump', 'dance', 'sip', 'sip'])); }); setCup(null); c.char.play('take');
   if (!bad.length) {
     buzz(18); G.right++; G.sRight++; G.combo++; G.best = Math.max(G.best, G.combo); G.sBest = Math.max(G.sBest, G.combo);
     const seen = guess ? (guess === 'ghost') === !!c.ghost : null, T = TELLS[c.type];
-    const luck = lucky(c.order, D.DRINKS), tip = (seen ? 15 : 0) + (Math.round(clamp(c.patience / c.max, 0, 1) * 14) + (perfect ? 6 : 0) + Math.min(G.combo, 8) * 2) * (luck ? 2 : 1);
+    const luck = lucky(c.order, D.DRINKS), tip = (seen ? 15 : 0) + (Math.round(clamp(c.patience / c.max, 0, 1) * 14) + (perfect ? 6 : 0) + Math.min(G.combo, 8) * 2) * (luck ? 2 : 1) * (fast ? 2 : 1);
     const mv = above(c); mv.x += .42; if (seen !== false) money(price + tip, mv); if (seen) G.sSpot++; heart(4); rate(.04); world.burst('money', v); world.burst('heart', v);
     audio.sfx(G.combo > 2 ? 'combo' : 'perfect');
     bubble(c, seen === false ? (c.ghost ? T.cash : T.free) : seen && c.ghost ? T.thanks : pickOne(C.happy), 2.6);
     if (seen === false) ui.toast(tr(c.ghost ? WORDS.leaf : WORDS.free), 'bad'); else if (seen) { ui.toast(`${tr(WORDS.hit)} +฿15`, 'good'); if (c.ghost) world.burst('star', v); } else if (luck) { ui.toast(tr(LUCK.hit) + ' +฿' + tip, 'good'); world.burst('star', v); } else if (G.combo > 2) ui.toast(tr(D.UI.combo) + ' ×' + G.combo, 'good');
-    if (c === G.boss && ++G.bossDone < 3) { c.order = newOrder(); c.patience = Math.min(c.max, c.patience + 14); G.active = c; refreshOrders(); bubble(c, pickOne(C.order), 3.5, true); }
-    else { if (c === G.boss) { G.boss = null; world.burst('star', v); world.shake(.3); heart(20); } leave(c, 'happy'); }
+    if (c === G.boss && ++G.bossDone < 3) { c.order = newOrder(); c.patience = Math.min(c.max, c.patience + 14); G.active = c; refreshOrders(); bubble(c, pickOne(C.order), 3.5, true); foe.cup(); foe.more(c, G.bossDone === 1 ? 30 : 26, true); }
+    else if (again(c)) { c.more = true; c.order = newOrder(); c.patience = Math.min(c.max, c.patience + c.max * .4); G.active = c; refreshOrders(); bubble(c, pickOne(MORE), 3); foe.more(c, 28); }
+    else { if (c === G.boss) { foe.out(c, true); G.boss = null; world.burst('star', v); world.shake(.3); heart(20); } leave(c, 'happy'); }
   } else {
     G.combo = 0; audio.sfx('wrong'); buzz([30, 50, 30]);
     const names = bad.map(b => b === 'drink' ? tr(D.DRINKS[c.order.drink].name) : tr(D.LABELS[b][c.order[b]])).join('、');
@@ -309,11 +313,14 @@ function serve(c, guess) {
   }
   hud(); guide();
 }
+/** now and then a happy guest wants one more, at once */
+const MORE = [{ zh: '等一下！朋友也要一杯！', th: 'เดี๋ยวก่อน! เพื่อนเอาด้วยแก้วนึง!' }, { zh: '太好喝了，再一杯！車快開了！', th: 'อร่อยมาก ขออีกแก้ว! รถจะออกแล้ว!' }, { zh: '老闆加單！我媽在電話裡催！', th: 'สั่งเพิ่ม! แม่โทรมาเร่งแล้ว!' }];
+const again = c => !c.more && !(c.snack && !c.ate) && c.mask == null && !G.boss && !G.bossed && !G.dark && !G.live && !foe.rushed && G.sRight >= 2 && (G.stage.endless || (G.stage.bossAt || G.end) - G.t > 30) && !(G.si === 1 && G.sRight < 3) && (G.sRight - (G.moreAt || 0) >= 3 || Math.random() < .25) && !!(G.moreAt = G.sRight);
 function stormOff(c) {
   bubble(c, pickOne(D.CUSTOMERS[c.type].angry), 2.6); world.burst('angry', c.char.headPos());
   audio.sfx('angry'); ui.toast(tr(D.UI.left_angry), 'bad'); G.combo = 0; G.complaints++; G.sAngry++; heart(-11); rate(-.25); world.shake(.3);
   c.char.play('stomp'); leave(c, 'angry'); guide();
-  if (c === G.boss) { G.boss = null; G.lost = 2.2; }
+  if (c === G.boss) { foe.out(c, false); G.boss = null; G.lost = 2.2; }
   buzz(80); if (G.stage.endless && G.sAngry >= 3) G.lost = 2.2;
 }
 
@@ -429,11 +436,20 @@ function pullTap() {
 }
 
 /* ---------- Bank, cat, laugh, shrine ---------- */
+/** a look over the shoulder: the counter steps aside and the camera takes in all of him, then back to work (or at once with a tap) */
+let eye = null, turned = 0;
+function seeBank(sec) { if (foe.busy || G.pull || G.hold) return; eye = { t: sec, y: eye ? eye.y : tYaw, p: eye ? eye.p : tPitch, g: G }; }
+function unsee() { if (!eye) return false; const e = eye; eye = null; if (e.g === G) look(e.y, e.p); return true; }
+function watchBank(dt) {
+  if (eye && (phase !== 'play' || eye.g !== G || foe.busy || G.dark || (eye.t -= dt) <= 0)) unsee();
+  if (eye) { const h = chars.bank.headPos(), k = world.stations.bank.look, up = !G.stage.noBank && h.y > 1.32, x = up ? h.x : k.x, z = up ? h.z : k.z, d = Math.hypot(x, z); let dy = Math.atan2(-x, -z) - tYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); look(tYaw + dy, up ? -.32 : Math.atan2(.72 - 1.6, d)); }
+  const back = phase === 'play' && !!G && !G.dark && !G.pull && (!!eye || Math.cos(yaw) < -.35); turned += ((back ? 1 : 0) - turned) * (1 - Math.exp(-dt * 9)); if (turned < .001) turned = 0; document.body.classList.toggle('bankview', back);
+}
 function callBank() {
   if (phase !== 'play') return;
-  if (G.stage.noBank) { if (G.bankCall > 0) return; G.bankCall = 7; aim(world.stations.bank.look, true); setTimeout(() => look(0, -.12), 2000); return say('cat', WORDS.empty, 3.4); }
-  if (G.bankCall > 0) { if (G.slipper > 0 || G.bankBusy > 0) return; aim(world.stations.bank.look, true); setTimeout(() => look(0, -.12), 1700); return throwSlipper(); }
-  G.bankCall = 7;
+  if (G.stage.noBank) { if (G.bankCall > 0) return; G.bankCall = 7; seeBank(2.4); return say('cat', WORDS.empty, 3.4); }
+  if (G.bankCall > 0) { if (G.slipper > 0 || G.bankBusy > 0) return; seeBank(2.3); return throwSlipper(); }
+  G.bankCall = 7; seeBank(2.1);
   if (G.bankBusy > 0) return say('bank', pickOne(D.BANK.work));
   if (Math.random() < .3 + (G.flags.kind ? .1 : 0) + (G.woke > 0 ? .4 : 0)) bankWork();
   else { chars.bank.play(pickOne(['excuse', 'inhaler', 'phone'])); say('bank', pickOne(D.BANK.excuse), 3.8); heart(-1); }
@@ -453,7 +469,7 @@ function petCat() {
 }
 function press5() {
   if (phase !== 'play') return;
-  const n = clock; G.fives = G.fives.filter(t => n - t < 1.6); G.fives.push(n); audio.sfx('click');
+  const n = clock; G.fives = G.fives.filter(t => n - t < 1.6); G.fives.push(n); audio.sfx('click'); if (foe.laugh()) return void (G.fives = []);
   ui.floatText('5', innerWidth / 2 + (G.fives.length - 2) * 60, innerHeight * .42, 'plain');
   if (G.fives.length < 3) return; G.fives = [];
   if (G.live ? G.laughT > 26 : G.laughT > 0) return ui.toast(tr(D.UI.laugh) + ' ' + Math.ceil(G.laughT) + 's', 'plain');
@@ -542,7 +558,7 @@ function serveGrandma() {
 /* ---------- loop ---------- */
 let uiT = 0;
 function step(dt) {
-  snacks.step(dt); G.t += dt; if (G.stage.endless) G.night = Math.min(2, G.t / 100 | 0); heart(-DECAY[G.night] * dt * (G.dark ? 4 : 1) * (prefs.easy ? .5 : 1));
+  snacks.step(dt); foe.step(dt); G.t += dt; if (G.stage.endless) G.night = Math.min(2, G.t / 100 | 0); heart(-DECAY[G.night] * dt * (G.dark ? 4 : 1) * (prefs.easy ? .5 : 1));
   for (const k of ['bankCall', 'slipper', 'catT', 'laughT', 'woke', 'rushT']) G[k] = Math.max(0, (G[k] || 0) - dt);
   if (G.seq) { const s = G.seq; s.t -= dt; if (s.t <= 0) { if (s.lines.length) { s.t = Math.max(s.gap, (s.show(s.lines.shift()) || 0) + .3); } else { G.seq = null; s.done?.(); if (phase !== 'play') return; } } }
   const left = G.end - G.t, span = G.end - G.stage.from, at = (G.t - G.stage.from) / span; if (G.dark) G.darkT += dt;
@@ -550,7 +566,7 @@ function step(dt) {
   const w = G.stage.endless ? 1 + (G.t / 60 | 0) : at < .36 ? 1 : at < .68 ? 2 : 3; if (G.stage.endless) { if (w > G.wave) { G.wave = w; G.spawnT = Math.min(G.spawnT, .6); stages.wave(w); } } else if (w > G.wave && !G.grandma && (w < 3 || !G.stage.boss)) { G.wave = w; G.spawnT = Math.min(G.spawnT, .6); if (w < 3) stages.wave(w); else stages.rush(); }
   if (G.stage.boss && !G.bossed && G.t >= G.stage.bossAt) { G.bossed = true; spawnBoss(); }
   if ((G.spawnT -= dt) <= 0 && left > 14 && !G.grandma && !G.bossed) { spawnCustomer(); G.spawnT = SPAWN[G.night] * (G.stage.endless ? Math.max(.5, 1 - G.wave * .05) : [1, .95, .8, .62][G.wave]) * (prefs.easy ? 1.2 : 1) * rand(.8, 1.2) * (G.rushT > 0 ? .5 : 1); }
-  if (G.events.length && G.t >= G.events[0].at && !G.grandma) { runEvent(G.events.shift()); if (phase !== 'play') return; }
+  if (G.events.length && G.t >= G.events[0].at && !G.grandma && !foe.busy) { runEvent(G.events.shift()); if (phase !== 'play') return; }
   if (!G.glimpse && G.night < 2 && G.t > 172) glimpse();
   if (G.stage.finale && G.bossed && !G.boss && !G.lost && !G.fin && !G.customers.length && (G.finT = (G.finT || 0) + dt) > 1.6 && (G.finT > 7 || !G.extras.some(e => Math.abs(e.group.position.x) < 3 && e.group.position.z > -4.4))) startFinale(G.stage.finale);
   if (G.fin) { G.t = Math.min(G.t, G.end - 5); heart(1); }
@@ -628,10 +644,11 @@ function tick(dt) {
   if (turn && phase === 'play') tYaw += turn * dt * 2.2;
   const sway = phase === 'title' ? Math.sin(clock * .25) * .12 : 0, e = 1 - Math.exp(-dt * 9);
   if (greeter) { const up = innerWidth < innerHeight; greeter.group.position.set(up ? 0 : .98, 0, up ? -2.35 : -2.05); greeter.face(camera.position); tPitch = up ? -.27 : -.08; if (phase === 'ride') greeter.group.visible = false; }
+  watchBank(dt); foe.zoom(dt);
   yaw += (tYaw + sway * (greeter ? .3 : 1) - yaw) * e; pitch += (tPitch - pitch) * e;
   if (phase === 'play' && (fitT -= dt) <= 0) { fitT = .3; framing(); } fit += (fitTo - fit) * (1 - Math.exp(-dt * 5));
-  camera.rotation.set(pitch + (phase === 'play' ? fit : 0), yaw, 0, 'YXZ');
-  const fov = innerWidth < innerHeight ? 76 : 62; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  camera.rotation.set(pitch + (phase === 'play' ? fit * (1 - turned) : 0), yaw, 0, 'YXZ');
+  const fov = innerWidth < innerHeight ? 76 + 15 * turned : 62; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   chars.update(dt * (phase === 'play' ? speed : 1), clock); world.update(dt, clock); camera.updateMatrixWorld();
   if (G) bubbles(dt);
 }
@@ -653,7 +670,7 @@ function customerAt(x, y) {
 const ndc = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2];
 canvas.addEventListener('pointerdown', e => {
   audio.unlock(); if (phase !== 'play' || e.isPrimary === false) return;
-  if (G.pull) return pullTap();
+  if (G.pull) return pullTap(); if (unsee()) return;
   if (e.button === 2) { const s = world.pick(...ndc(e)); return s === 'bank' ? throwSlipper() : trashCup(); }
   try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
   const id = world.pick(...ndc(e));
@@ -681,7 +698,7 @@ addEventListener('keydown', e => {
   if (phase !== 'play') return;
   const k = keyOf(e);
   if (k === 'a' || k === 'arrowleft') turn = 1; else if (k === 'd' || k === 'arrowright') turn = -1;
-  if (e.repeat) return;
+  if (e.repeat) return; unsee();
   if (k === ' ') { e.preventDefault(); if (G.pull) pullTap(); else if (['pull', 'serve', 'dark'].includes(stage())) choose({ pull: 'start', serve: 'give', dark: 'fix' }[stage()]); }
   else if (k === 'backspace') undo();
   else if (k === '5') press5(); else if (k === 'f') callBank(); else if (k === 'x') trashCup(); else if (k === 't') throwSlipper();
@@ -720,6 +737,7 @@ if (DEV) {
   let botT = 0;
   const bot = (dt, o) => {
     if (phase !== 'play' || (botT -= dt) > 0) return; botT = o.pace ?? 1.1;
+    if (foe.busy) { if (!(o.lazy) && Math.random() < .5) foe.solve(); return; }
     if (G.dark) return act('breaker');
     if (G.pull) { if (Math.abs(G.pull.phase) > .75) pullTap(); else botT = .02; return; }
     if (G.hold) return;
@@ -734,7 +752,7 @@ if (DEV) {
     if (s === 'sugar') { G.cup.sweet = want.sweet; touch(); return; } if (s === 'ice') { G.cup.ice = want.ice; touch(); return; }
     if (!press(s)) act(s); if (s === 'cup' && G.cup && want.drink === 'redsoda' && G.wantShrine && o.shrine) G.cup.forShrine = want;
   };
-  window.__g = { ride, post, draw() { post.render(phase === 'ride' ? ride.render : drawStall, clock); },
+  window.__g = { foe, ride, post, draw() { post.render(phase === 'ride' ? ride.render : drawStall, clock); },
     snacks, get G() { return G; }, get phase() { return phase; }, world, chars, ui, audio, act, press, release, serve, takeOrder, playStage, goMap, stages, endNight, ending, runEvent, look, aim, guide, goTitle, nextStep, tick, project,
     set speed(v) { speed = v; },
     run(sec, o = {}) { const dt = 1 / 30; for (let t = 0; t < sec && phase === 'play'; t += dt) { step(dt); chars.update(dt, clock += dt); if (phase === 'play') bot(dt, o); } return { phase, night: G?.night, t: G?.t | 0, money: G?.money, heart: G?.heart | 0, rating: G?.rating, served: G?.served, right: G?.right, complaints: G?.complaints, bank: G?.bankWork | 0, cat: G?.cat, flags: G?.flags }; }

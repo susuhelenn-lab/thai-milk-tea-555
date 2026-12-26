@@ -133,7 +133,15 @@ export function createAudio() {
     for (const [f0, f1, Q, v] of (k > 1 ? [[900, 1700, 2, .4], [2400, 3000, 4, .2]] : [[240, 520, 3, .5], [700, 980, 5, .16]])) { const b = ctx.createBiquadFilter(), k = gain(v, g); b.type = 'bandpass'; b.Q.value = Q; b.frequency.setValueAtTime(f0, t); b.frequency.linearRampToValueAtTime(f1, t + .5); b.frequency.linearRampToValueAtTime(f0, t + n); o.connect(b); o2.connect(b); b.connect(k); }
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .22); g.gain.setValueAtTime(.9, t + n * .66); g.gain.linearRampToValueAtTime(0, t + n); for (const q of [o, o2, w]) { q.start(t); q.stop(t + n + .05); }
   }
-  const AIR = { slipper: [500, 1500, .3, .22], whoosh: [400, 1600, .3, .2], skid: [1500, 600, .35, .14] };
+  const tone = (type, f0, f1, t, len, v, to = sfxBus) => { const o = ctx.createOscillator(), g = gain(0, to); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.02, len * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g); o.start(t); o.stop(t + len + .02); return o; };
+  const DEEP = { // made on the spot, nothing to download: a drum, a heartbeat, a bad lamp, a voice from the canal, a neck
+    boom: t => { tone('sine', 120, 34, t, .9, .9); tone('triangle', 190, 60, t, .22, .35); air(300, 90, .4, .25); },
+    heart: t => { tone('sine', 74, 40, t, .16, .8); tone('sine', 62, 36, t + .17, .18, .55); },
+    buzz: t => { for (const d of [0, .09, .24]) tone('square', 100, 98, t + d, .06, .05); },
+    woo: t => { for (const [f, d] of [[392, 0], [396, .02]]) { const o = tone('sine', f, f * .62, t + d, 1.9, .12), l = ctx.createOscillator(), a = gain(9, o.frequency); l.frequency.value = 5.2; l.connect(a); l.start(t); l.stop(t + 2); } air(500, 260, 1.8, .07); },
+    creak: t => { for (let i = 0; i < 9; i++) tone('sawtooth', 150 + i * 16, 120 + i * 14, t + i * .055 + Math.random() * .02, .05, .06); }
+  };
+  const AIR = { wind: [260, 900, 1.6, .2], slipper: [500, 1500, .3, .22], whoosh: [400, 1600, .3, .2], skid: [1500, 600, .35, .14] };
   const bare = t => String(t ?? '').trim().replace(/^(พี่)?แบงค์\s*[:：]\s*/, '');
 
   return {
@@ -149,6 +157,7 @@ export function createAudio() {
     sfx: safe(name => {
       if (!ready()) return; const now = ctx.currentTime;
       if (now - (lastPlay[name] ?? -1) < .05) return; lastPlay[name] = now;
+      if (DEEP[name]) return void DEEP[name](now);
       if (name === 'moo') return void moo(); if (name === 'trumpet') return void moo(5.2, 1.1);
       if (AIR[name]) return void air(...AIR[name]);
       const d = SFX[name]; if (!d || !book) return; const [f, vol, rate = 1, times = [0]] = d;

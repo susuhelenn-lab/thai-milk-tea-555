@@ -167,7 +167,7 @@ export function createCharacters(world, opts = {}) {
 
     /* ---- per frame */
     update(dt) {
-      this.t += dt; this.moodT += dt; this.animT += dt; const g = this.group, { p, x, v } = this; this.face2 = null; this.jy = 0; this.spin = 0; this.finger = 0; this.show = null; this.bubble = 0; this.inhJ = 0; this.noInh = false; this.yawn = 0;
+      this.t += dt; this.moodT += dt; if (this.owl > 0) this.owl -= dt; this.animT += dt; const g = this.group, { p, x, v } = this; this.face2 = null; this.jy = 0; this.spin = 0; this.finger = 0; this.show = null; this.bubble = 0; this.inhJ = 0; this.noInh = false; this.yawn = 0;
       let yaw = this.homeYaw || 0, moving = false;
       if (this.hop) { const h = this.hop; h.t += dt / h.d; const k = clamp(h.t), e = ss(0, 1, k); g.position.lerpVectors(h.a, h.b, e); this.jy = Math.sin(k * Math.PI) * h.h; yaw = h.yaw; if (k >= 1) { this.hop = null; this.homeYaw = h.yaw; } }
       else if (this.target) {
@@ -210,7 +210,7 @@ export function createCharacters(world, opts = {}) {
       b.root.scale.set(1, up, 1); b.root.position.y = this.jy;
       const py = b.pelvis.userData.rest.y, hy = (hamC.y - .13) / m.scale; // sagging into the cloth
       b.pelvis.position.set(x.px, lerp(py + x.py - .008, hy, lie), x.pz + lie * .02); b.pelvis.rotation.set(x.prx - lie * 1.02, x.pry, x.prz); if (this.spin) lie > .5 ? b.pelvis.quaternion.premultiply(q1.setFromAxisAngle(v1.set(0, .5, -.86).normalize(), this.spin)) : b.pelvis.rotation.y += this.spin;
-      b.chest.rotation.set(x.crx + lie * .14 + br * .008, x.cry, x.crz); b.chest.scale.set(1 + br * .004, 1, 1 + br * .012); b.head.rotation.set(x.hrx + lie * .40 - br * .006, x.hry - lie * .72, x.hrz + lie * .10, 'YXZ');
+      b.chest.rotation.set(x.crx + lie * .14 + br * .008, x.cry, x.crz); b.chest.scale.set(1 + br * .004, 1, 1 + br * .012); b.head.rotation.set(x.hrx + lie * .40 - br * .006, x.hry - lie * .72, x.hrz + lie * .10, 'YXZ'); if (this.owl > 0) { b.head.rotation.y += 1.25 * Math.min(1, Math.sin(Math.max(0, this.owl) / 1.5 * Math.PI) * 1.8); }
       for (const [k, q] of [['L', 1], ['R', -1]]) {
         const a = k === 'L' ? [x.Lo, x.Ly, x.Lz, x.Lw, x.La, x.Lb, x.Lc] : [x.Ro, x.Ry, x.Rz, x.Rw, x.Ra, x.Rb, x.Rc], sh = b['ar' + k], sr = sh.userData.rest, raise = clamp(a[1] + .1, 0, .5);
         sh.position.set(sr.x - q * raise * .05, sr.y + br * .004 + raise * .11, sr.z); const ho = m.puffy ? .05 : 0;
