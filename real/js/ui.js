@@ -476,7 +476,7 @@ export function createUI(root, data = {}, handlers = {}) {
       el('tu-setlinks', a('privacy.html', O.privacy), a('people/LICENSE.txt', 'Rocketbox'), a('vendor/three.LICENSE', 'three.js'))), btn('tu-pink', L('close'), m.close)));
   }
   const closeTop = () => { for (const k of ['reset', 'about', 'settings', 'help', 'endings', 'ride']) { const m = modals.querySelector(`[data-m="${k}"]`); if (m) { m.remove(); return true; } } return false; };
-  function lost(go) { const m = modal('tu-dark', 'lost'); m.append(el('tu-sheet pan p-tray', txt('tu-h', O.lostT), txt('tu-setp', O.lostSub), btn('tu-pink tu-big', O.lostGo, go))); }
+  function lost(go) { const m = modal('tu-dark', 'lost'); for (let n = m; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position !== 'static') n.style.zIndex = 99; /* above the map and the ride too */ m.append(el('tu-sheet pan p-tray', txt('tu-h', O.lostT), txt('tu-setp', O.lostSub), btn('tu-pink tu-big', O.lostGo, go))); }
 
   /* title */
   let title = null;
