@@ -1,4 +1,4 @@
-// 《泰奶 ๕๕๕》 bilingual script. Every text object is {zh, th}.
+// 《泰奶 555》 bilingual script. Every text object is {zh, th}.
 const L = (zh, th) => ({ zh, th });
 
 export const DRINKS = {
@@ -797,7 +797,7 @@ export const TUTORIAL = {
 };
 
 export const UI = {
-  title: L('泰奶 ๕๕๕', 'ชาไทย ๕๕๕'),
+  title: L('泰奶 555', 'ชาไทย 555'),
   sub: L('哭著來上班，笑著活下去', 'ร้องไห้มาทำงาน หัวเราะแล้วไปต่อ'),
   start: L('開攤', 'เปิดร้าน'),
   skip: L('跳過', 'ข้าม'),

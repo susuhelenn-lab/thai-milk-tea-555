@@ -35,7 +35,7 @@ export function buildCup(camera, atlas, fx, jugFn) {
   // ---- cup shell ----
   const shellMat = clear({ body: .05, rim: .42, rough: .07, drops: 1 }), lidMat = clear({ body: .05, rim: .42, rough: .08 }), bagMat = clear({ body: .10, rim: .38, rough: .13, drops: .6, crinkle: 1 });
   const shell = new THREE.Mesh(lathe([[0, 0], [R0 - .004, 0], [R0 - .001, .001], [R0, .004], [R0 + .0006, .012], [R1 - .0012, H - .012], [R1, H - .011], [R1 + .0006, H], [R1 + .004, H + .0005], [R1 + .0046, H + .0025], [R1 + .0035, H + .004], [R1, H + .003]], 64), shellMat); shell.renderOrder = 4; cup.add(shell);
-  const uvLogo = atlas.region(330, 150, (c, w, h) => { c.fillStyle = '#e9dfc6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a5421a'; c.lineWidth = 4; c.strokeRect(8, 8, w - 16, h - 16); text(c, 'ชาไทย ๕๕๕', w / 2, h * .42, 60, '#a5421a', { max: w - 40 }); text(c, 'หวานน้อยไม่มีจริง', w / 2, h * .76, 24, '#5a3a24', { weight: 500 }); });
+  const uvLogo = atlas.region(330, 150, (c, w, h) => { c.fillStyle = '#e9dfc6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a5421a'; c.lineWidth = 4; c.strokeRect(8, 8, w - 16, h - 16); text(c, 'ชาไทย 555', w / 2, h * .42, 60, '#a5421a', { max: w - 40 }); text(c, 'หวานน้อยไม่มีจริง', w / 2, h * .76, 24, '#5a3a24', { weight: 500 }); });
   const db = new Batch(atlas), ringY = .108, at = y => R0 + (R1 - R0) * y / H + .0012; // printed paper sticker
   db.add(new THREE.CylinderGeometry(at(ringY + .012), at(ringY - .012), .024, 24, 1, true, -.58, 1.16), '#fff', mat(0, ringY, 0), { uv: uvLogo, pbr: [0, .55, 0, 0], l: L.canvas, s: 1.5, w: .08 });
   const decal = db.mesh(solid); decal.rotation.y = -.62; cup.add(decal);

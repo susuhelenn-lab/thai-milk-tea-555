@@ -1,4 +1,4 @@
-// 《泰奶 ๕๕๕》 sound: recorded clips from ./audio (Thai voices, music, effects).
+// 《泰奶 555》 sound: recorded clips from ./audio (Thai voices, music, effects).
 // Nothing is faked with a synthesiser: a clip that is missing or not loaded yet is simply silent.
 // Safe to call in any order, before unlock(), or where AudioContext does not exist.
 

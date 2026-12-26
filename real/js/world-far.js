@@ -189,7 +189,7 @@ export function buildFar(scene, atlas, renderer) {
     const soft = new THREE.ShaderMaterial({ uniforms: { t: { value: raw.texture } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: lens.vertexShader, fragmentShader: `uniform sampler2D t; varying vec2 v; void main(){ vec4 s=vec4(0.); for(int i=0;i<48;i++){ float k=sqrt((float(i)+.5)/48.),a=float(i)*2.3999632; s+=texture2D(t,v+vec2(cos(a),sin(a))*k*2.6/vec2(${SW}.,${SH}.)); } gl_FragColor=s/48.; }` });
     fq.material = soft; renderer.setRenderTarget(sheet); renderer.render(fScene, fCam); renderer.setRenderTarget(keep); renderer.setClearColor(col, al); raw.dispose(); me.geometry.dispose(); soft.dispose(); m2.dispose();
   }
-  const STAND = [[-2.5, -5.3, 0], [-2.25, -6.1, 1], [3.0, -5.0, 2], [-2.45, -9.7, 3], [-2.35, -8.4, 5], [1.95, -10.6, 10], [-2.6, -7.2, 9]], folk2 = { value: new THREE.Texture() }; // real people photographed from the game's own models: 6 walks of 6 steps, then 12 who stand
+  const STAND = [[-2.6, -5.9, 0], [-2.35, -6.9, 1], [2.5, -5.9, 2], [-2.45, -9.8, 3], [-2.35, -8.8, 5], [2.3, -10.4, 10], [-2.6, -7.9, 9]], folk2 = { value: new THREE.Texture() }; // real people photographed from the game's own models: 6 walks of 6 steps, then 12 who stand
   new THREE.TextureLoader().load('img/folk.webp', x => { x.colorSpace = THREE.SRGBColorSpace; x.premultiplyAlpha = true; x.anisotropy = 4; x.needsUpdate = true; folk2.value = x; wm.material.uniforms.uOn.value = 1; api.stale = true; });
   // the crowd that is baked into the street: the same photographs, turned to the side the player sees, with depth so counters hide their legs
   const TURN = [[-1.4, 36], [1.3, 38], [1.7, 39], [Math.PI, 41], [2.6, 42], [-2.5, 43], [2.74, 44], [-2.64, 45], [-2.8, 46], [2.9, 47], [.75, 48], [.6, 49], [.8, 50], [.55, 51], [.7, 52], [.65, 53], [-.75, 54], [-.6, 55], [-.8, 56], [-.55, 57], [-.7, 58], [-.65, 59], [0, 24]], uLift = { value: 1 };
@@ -200,28 +200,29 @@ export function buildFar(scene, atlas, renderer) {
     for (const [sx, sy] of [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]]) { P.push(x + rx * sx * k, y + (sy * 2 - .14) * k, z + rz * sx * k); U.push(u + (sx + .5) / 12, w + sy * .2); } I.push(i, i + 1, i + 2, i, i + 2, i + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, folkMat); m.frustumCulled = false; return m; };
   ga.add(folkMesh(A.folk)); gb.add(folkMesh(B.folk));
-  const NW = 13 + STAND.length, ig = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1)), iP = new THREE.InstancedBufferAttribute(new Float32Array(NW * 4), 4), iU = new THREE.InstancedBufferAttribute(new Float32Array(NW * 4), 4); ig.setAttribute('iP', iP); ig.setAttribute('iU', iU); ig.instanceCount = NW;
+  const NW = 5 + STAND.length, ig = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1)), iP = new THREE.InstancedBufferAttribute(new Float32Array(NW * 4), 4), iU = new THREE.InstancedBufferAttribute(new Float32Array(NW * 4), 4); ig.setAttribute('iP', iP); ig.setAttribute('iU', iU); const iA = new THREE.InstancedBufferAttribute(new Float32Array(NW).fill(1), 1); ig.setAttribute('iA', iA); ig.instanceCount = NW;
   const wm = new THREE.Mesh(ig, new THREE.ShaderMaterial({ uniforms: { t: { value: sheet.texture }, f: folk2, uOn: { value: 0 }, uFogC: LU.uFogC, uDens: LU.uDens, uAmb: shared.uAmb, uLift, uDay: LU.uDay }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: 'attribute vec4 iP,iU; varying vec2 v; varying float vz,tk; void main(){ tk=step(.2,abs(iU.z)); v=iU.xy+(uv)*abs(iU.zw); if(iU.z<0.) v.x=iU.x+(1.-uv.x)*-iU.z; vz=-iP.z; gl_Position=projectionMatrix*viewMatrix*vec4(iP.x+position.x*iP.w*(abs(iU.z)>.2?4.:1.),iP.y+(position.y+.5)*iP.w*2.-.14,iP.z,1.); }',
-    fragmentShader: 'uniform sampler2D t,f; uniform vec3 uFogC; uniform float uDens,uAmb,uLift,uDay,uOn; varying vec2 v; varying float vz,tk; void main(){ vec4 c=tk>.5?texture2D(t,v):texture2D(f,v,.7+vz*.03)*uOn; float m=max(c.r,max(c.g,c.b)); c.rgb*=(1.+5.*smoothstep(.75,1.,m))*max(uAmb,uDay)*uLift; float g=exp(-vz*uDens); c.rgb=mix(uFogC*c.a,c.rgb,g); gl_FragColor=c; \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' })); wm.frustumCulled = false; wm.renderOrder = 1; scene.add(wm);
-  const walk = []; for (let i = 0; i < 12; i++) { const side = i < 6; walk.push(side ? { p: i % 3, x: (R() - .5) * 7, z: -7.4 - i * 1.05, vx: (i % 2 ? 1 : -1) * (.55 + R() * .4), vz: 0, k: .92 + R() * .1, t: R() * 6 } : { p: 3 + i % 3, x: (i % 2 ? 1 : -1) * (1.0 + R() * .6), z: -5.5 - R() * 10, vx: 0, vz: i % 3 === 1 ? .5 + R() * .2 : -.5 - R() * .25, k: .92 + R() * .1, t: R() * 6 }); }
+    vertexShader: 'attribute vec4 iP,iU; attribute float iA; varying vec2 v; varying float vz,tk,al; void main(){ al=iA; tk=step(.2,abs(iU.z)); v=iU.xy+(uv)*abs(iU.zw); if(iU.z<0.) v.x=iU.x+(1.-uv.x)*-iU.z; vz=-iP.z; gl_Position=projectionMatrix*viewMatrix*vec4(iP.x+position.x*iP.w*(abs(iU.z)>.2?4.:1.),iP.y+(position.y+.5)*iP.w*2.-.14,iP.z,1.); }',
+    fragmentShader: 'uniform sampler2D t,f; uniform vec3 uFogC; uniform float uDens,uAmb,uLift,uDay,uOn; varying vec2 v; varying float vz,tk,al; void main(){ vec4 c=tk>.5?texture2D(t,v):texture2D(f,v,.7+vz*.03)*uOn; float m=max(c.r,max(c.g,c.b)); c.rgb*=(1.+5.*smoothstep(.75,1.,m))*max(uAmb,uDay)*uLift; float g=exp(-vz*uDens); c.rgb=mix(uFogC*c.a,c.rgb,g); gl_FragColor=c*al; \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' })); wm.frustumCulled = false; wm.renderOrder = 1; scene.add(wm);
+  // one person per lane, clear of everybody who stands: nobody ever walks through anybody
+  const FAR = -10.2, walk = [[-1.45, 3, -.62, .1], [-.72, 5, -.7, .62], [.72, 4, .58, .3], [1.45, 5, -.66, .15]].map(([x, p, v, a]) => ({ p, x, vx: 0, vz: v, z: FAR + a * 3.6, k: .92 + R() * .08, t: R() * 6 }));
   const tuk = { st: 1, x: 0, y: -60, z: -13.5, k: 1 }; walk.push(tuk); for (const [x, z, p] of STAND) walk.push({ st: 1, p, x, z, vx: 0, k: .97 });
-  let tT = 5, tD = 1, tX = -20; const home = [LU.uL.value, LU.uLC.value];
+  let tT = 1e9, tD = 1, tX = -20; const home = [LU.uL.value, LU.uLC.value];
   const api = { stale: false,
     kit: { stall, person, folkMesh, solidMat, SUN, LU, NL, light(list, fn) { const was = lamps; lamps = list; fn(); lamps = was; } },
     /** t: { back, front, L, C, sun, sunDir, tone, day, lift } replaces the whole street; null brings the market back */
     town(t) {
       for (const g of [town?.back, town?.front]) if (g) fs.remove(g); town = t; if (t) fs.add(t.back, t.front);
-      LU.uL.value = t ? t.L : home[0]; LU.uLC.value = t ? t.C : home[1]; LU.uSunC.value.set(0, 0, 0); LU.uTone.value.set(1, 1, 1); LU.uDay.value = 0; LU.uOpen.value = t ? -6.8 : -3.9; wm.material.uniforms.uLift.value = 1; occM.visible = !t; if (t) tT = 1e9; else if (tT > 1e6) tT = 5;
+      LU.uL.value = t ? t.L : home[0]; LU.uLC.value = t ? t.C : home[1]; LU.uSunC.value.set(0, 0, 0); LU.uTone.value.set(1, 1, 1); LU.uDay.value = 0; LU.uOpen.value = t ? -6.8 : -3.9; wm.material.uniforms.uLift.value = 1; occM.visible = !t; 
     },
     sun(c, d, tone, day, lift) { LU.uSunC.value.copy(c); LU.uSunD.value.copy(d); LU.uTone.value.copy(tone); LU.uDay.value = day; wm.material.uniforms.uLift.value = lift; },
     bake, smoke, ground, PU, LU, sky, sheet,
     set(top, low, fog, dens, skyC, gnd, star, wet, rain, songkran) { party = songkran; sky.material.uniforms.uTop.value.set(top); sky.material.uniforms.uLow.value.set(low); sky.material.uniforms.uStar.value = star; LU.uFogC.value.set(fog); LU.uDens.value = dens; LU.uSky.value.set(skyC); LU.uGnd.value.set(gnd); LU.uWet.value = wet; ground.material.uniforms.uRain.value = rain; },
     update(dt) {
-      for (const w of walk) { if (w.st) continue; w.x += w.vx * dt; w.z += w.vz * dt; w.t += dt * (Math.abs(w.vx) + Math.abs(w.vz)) * 7.2; if (w.x > 4.5) w.x = -4.5; if (w.x < -4.5) w.x = 4.5; if (w.z > -4.6) w.z = -16; if (w.z < -16) w.z = -4.7; }
+      for (const w of walk) { if (w.st) continue; w.x += w.vx * dt; w.z += w.vz * dt; w.t += dt * (Math.abs(w.vx) + Math.abs(w.vz)) * 7.2; const near = -6.6; if (w.z > near) w.z = w.vz > 0 ? FAR : near; if (w.z < FAR) w.z = near; w.a = Math.min(1, (near - w.z) / .22, (w.z - FAR) / .4); }
       tT -= dt; if (tT < 0) { tX += tD * 5.5 * dt; if (Math.abs(tX) > 12 && Math.sign(tX) === tD) { tD = -tD; tT = 10 + Math.random() * 10; tX = -tD * 12; } } tuk.x = tT < 0 ? tX : 0; tuk.y = tT < 0 ? 0 : -60;
-      walk.sort((a, b) => a.z - b.z); walk.forEach((w, i) => { iP.setXYZW(i, w.x, w.y || 0, w.z, w.k); if (w === tuk) return iU.setXYZW(i, 0, .75, tD < 0 ? -4 / 12 : 4 / 12, .25); const c = w.st ? 36 + w.p : w.p * 6 + Math.floor(w.t) % 6; iU.setXYZW(i, (c % 12) / 12, .8 - Math.floor(c / 12) / 5, w.vx < 0 ? -1 / 12 : 1 / 12, .2); });
-      iP.needsUpdate = iU.needsUpdate = true;
+      walk.sort((a, b) => a.z - b.z); walk.forEach((w, i) => { iP.setXYZW(i, w.x, w.y || 0, w.z, w.k); iA.setX(i, w.a ?? 1); if (w === tuk) return iU.setXYZW(i, 0, .75, tD < 0 ? -4 / 12 : 4 / 12, .25); const c = w.st ? 36 + w.p : w.p * 6 + Math.floor(w.t) % 6; iU.setXYZW(i, (c % 12) / 12, .8 - Math.floor(c / 12) / 5, w.vx < 0 ? -1 / 12 : 1 / 12, .2); });
+      iP.needsUpdate = iU.needsUpdate = iA.needsUpdate = true;
     } };
   return api;
 }

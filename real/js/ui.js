@@ -1,4 +1,4 @@
-// 《泰奶 ๕๕๕》 interface: painted signs, paper slips, rubber bands. All art is inline SVG drawn here.
+// 《泰奶 555》 interface: painted signs, paper slips, rubber bands. All art is inline SVG drawn here.
 import { lucky, TODAY, TEXT as LUCK } from './lucky.js';
 import { store, prefs, setPref, calm } from './prefs.js';
 import { offline } from './offline.js';
@@ -90,7 +90,7 @@ const stickers = {
   boss: () => stk('boss', 480, word('สู้ๆ!', 104, 118, 92, YL, -9, 20)),
   bank: () => stk('bank', 440, word('แป๊บนึง', 150, 76, 66, YL, -6, 18) + word('z', 330, 92, 58, '#fff', 8, 16) + word('Z', 378, 60, 78, '#fff', 12, 18)),
   flower: kind => stk(kind, 440),
-  cat: () => stk('cat', 340, word('๕๕๕', 170, 340, 92, YL, -4, 20)),
+  cat: () => stk('cat', 340, word('555', 170, 340, 92, YL, -4, 20)),
   me: () => stk('me', 380, tear(166, 128) + tear(214, 128) + word('ฮือ…', 72, 92, 72, '#8FD8EA', -10, 18))
 };
 
@@ -101,7 +101,7 @@ const photo = (n, cls) => `<img class="${cls}" src="img/${n}.jpg" alt="" draggab
 const RIDE_ART = { passenger: photo('ride_passenger', 'tu-photo'), driver: photo('ride_driver', 'tu-photo') };
 
 /* =============== words that belong to the interface =============== */
-const W = { title: { zh: '泰奶 ๕๕๕', th: 'ชา ๕๕๕' },
+const W = { title: { zh: '泰奶 555', th: 'ชา 555' },
   start: { zh: '開始上班', th: 'เข้ากะเลย' }, skip: { zh: '跳過教學', th: 'ข้ามสอนงาน' }, retry: { zh: '再來一次', th: 'เอาใหม่อีกรอบ' }, home: { zh: '回到標題', th: 'กลับหน้าแรก' },
   endings: { zh: '結局圖鑑', th: 'สมุดตอนจบ' }, help: { zh: '怎麼玩', th: 'วิธีเล่น' }, next: { zh: '繼續', th: 'ไปต่อ' }, resume: { zh: '繼續上班', th: 'ทำงานต่อ' }, close: { zh: '關起來', th: 'ปิด' },
   paused: { zh: '先喘一下', th: 'พักหายใจแป๊บ' }, summary: { zh: '今晚收攤', th: 'ปิดร้านคืนนี้' }, locked: { zh: '還沒解鎖', th: 'ยังไม่ปลดล็อก' }, sound: { zh: '聲音', th: 'เสียง' }, hold: { zh: '按住', th: 'กดค้าง' }, tap: { zh: '點一下', th: 'แตะ' },
@@ -128,7 +128,7 @@ const O = { // never overridden by data.js
   group: { zh: '夜市不睡群', th: 'แก๊งตลาดไม่หลับ' }, app: { zh: '3 人，1 人在睡', th: '3 คน หลับ 1 คน' }, skipChat: { zh: '已讀跳過', th: 'อ่านแล้วข้าม' }, toWork: { zh: '好，上工！', th: 'ลุยงาน!' }, typing: { zh: '隨便回個貼圖…', th: 'ส่งสติกเกอร์ไปก่อน…' },
   traffic: { zh: '塞車模式', th: 'โหมดรถติด' }, trafficSub: { zh: '曼谷的路，坐哪邊都刺激', th: 'ถนนกรุงเทพฯ นั่งตรงไหนก็ลุ้น' },
   passenger: { zh: '乘客', th: 'ผู้โดยสาร' }, passengerSub: { zh: '機車後座，抱緊大哥', th: 'ซ้อนท้ายวิน กอดพี่ให้แน่น' }, driver: { zh: '外送員', th: 'ไรเดอร์' }, driverSub: { zh: '第一視角送泰奶', th: 'ส่งชานมมุมมองคนขี่' }, back: { zh: '回上一頁', th: 'กลับ' },
-  total: { zh: '累計', th: 'รวมทั้งหมด' }, accuracy: { zh: '做對', th: 'ทำถูก' }, laughs: { zh: '大笑', th: 'หัวเราะ' }, bankWork: { zh: 'Bank 工作', th: 'แบงค์ทำงาน' }, cat: { zh: '摸貓', th: 'ลูบแมว' }, sec: { zh: ' 秒', th: ' วิ' }, times: { zh: ' 次', th: ' ครั้ง' }, newEnding: { zh: '新結局！', th: 'ตอนจบใหม่!' }, on: { zh: '開', th: 'เปิด' }, off: { zh: '關', th: 'ปิด' }, receipt: { zh: '泰奶 ๕๕๕ 收據', th: 'ใบเสร็จ ชา ๕๕๕' }, viewers: { zh: '人在看', th: 'คนดู' }, locked: { zh: '？？？', th: '???' }
+  total: { zh: '累計', th: 'รวมทั้งหมด' }, accuracy: { zh: '做對', th: 'ทำถูก' }, laughs: { zh: '大笑', th: 'หัวเราะ' }, bankWork: { zh: 'Bank 工作', th: 'แบงค์ทำงาน' }, cat: { zh: '摸貓', th: 'ลูบแมว' }, sec: { zh: ' 秒', th: ' วิ' }, times: { zh: ' 次', th: ' ครั้ง' }, newEnding: { zh: '新結局！', th: 'ตอนจบใหม่!' }, on: { zh: '開', th: 'เปิด' }, off: { zh: '關', th: 'ปิด' }, receipt: { zh: '泰奶 555 收據', th: 'ใบเสร็จ ชา 555' }, viewers: { zh: '人在看', th: 'คนดู' }, locked: { zh: '？？？', th: '???' }
 };
 const WHO = { bank: { zh: 'Bank 哥', th: 'พี่แบงค์' }, boss: { zh: '鳳姐', th: 'เจ๊หงส์' }, cat: { zh: '阿橘', th: 'ส้ม' }, me: { zh: '我', th: 'ฉัน' }, grandma: { zh: '綠衣奶奶', th: 'คุณยายชุดเขียว' } };
 
@@ -174,7 +174,7 @@ export function createUI(root, data = {}, handlers = {}) {
   const rope = el('tu-rope'), orders = el('tu-orders');
   const bankBtn = btn('tu-bank', L('call_bank'), () => handlers.callBank?.(), face('bank'));
   const laughBtn = btn('tu-laughbtn', null, () => { replay(laughBtn, 'tu-jolt'); handlers.laugh?.(); }, svg('0 0 100 100', `<path d="${burst(50, 50, 48, 37, 16)}" fill="${YL}" ${ST} stroke-width="4"/>`));
-  laughBtn.append(Object.assign(el('tu-laught'), { textContent: '๕๕๕' }), txt('tu-laughs', { zh: '連點大笑', th: 'กดรัวๆ ขำ' })); laughBtn._aria = L('laugh');
+  laughBtn.append(Object.assign(el('tu-laught'), { textContent: '555' }), txt('tu-laughs', { zh: '連點大笑', th: 'กดรัวๆ ขำ' })); laughBtn._aria = L('laugh');
   const trashBtn = btn('tu-trashbtn', L('trash'), () => handlers.trash?.(), ph('bin'));
   hudEl.append(el('tu-tl', board, heart), el('tu-tr', clock, pauseBtn), rope, orders, combo, el('tu-bl', bankBtn), el('tu-br', trashBtn, laughBtn));
 
@@ -484,7 +484,7 @@ export function createUI(root, data = {}, handlers = {}) {
     if (ids) unlocked = new Set(ids); hideTitle(); modals.replaceChildren(); title = modal('tu-title', 'title');
     const count = () => T(O.book) + ' ' + unlocked.size + '/' + ENDINGS.length;
     title.append(
-      el('tu-tbrand', el('tu-tplate pan p-sign', txt('tu-hello', { zh: 'สวัสดีค่ะ　歡迎光臨', th: 'สวัสดีค่ะ ยินดีต้อนรับ' }), Object.assign(el('tu-neon'), { innerHTML: '<img class="lg-t" src="img/lg_t.webp" width="578" height="380" alt="泰奶" draggable="false"><b aria-label="๕๕๕">' + [0, 1, 2].map(i => `<img src="img/lg_${i}.webp" width="251" height="250" alt="" draggable="false" style="--i:${i}">`).join('') + '</b>', onpointerdown() { this.classList.remove('lol'); void this.offsetWidth; this.classList.add('lol'); handlers.sfx?.('laugh'); } }), txt('tu-thname', { zh: 'ชาไทย ๕๕๕ · ตลาดนัดกรุงเทพ', th: 'ชาไทย ๕๕๕ · ตลาดนัดกรุงเทพ' })), txt('tu-tagline', O.tagline)),
+      el('tu-tbrand', el('tu-tplate pan p-sign', txt('tu-hello', { zh: 'สวัสดีค่ะ　歡迎光臨', th: 'สวัสดีค่ะ ยินดีต้อนรับ' }), Object.assign(el('tu-neon'), { innerHTML: '<img class="lg-t" src="img/n5_t.webp" width="578" height="380" alt="泰奶" draggable="false"><b aria-label="555">' + [0, 1, 2].map(i => `<img src="img/n5_${i}.webp" width="221" height="250" alt="" draggable="false" style="--i:${i}">`).join('') + '</b>', onpointerdown() { this.classList.remove('lol'); void this.offsetWidth; this.classList.add('lol'); handlers.sfx?.('laugh'); } }), txt('tu-thname', { zh: 'ชาไทย 555 · ตลาดนัดกรุงเทพ', th: 'ชาไทย 555 · ตลาดนัดกรุงเทพ' })), txt('tu-tagline', O.tagline)),
       el('tu-tmenu', btn('tu-pink tu-big', L('start'), () => handlers.start?.(false)),
         el('tu-tlinks', btn('tu-link', O.traffic, showRide), btn('tu-link', O.skipIntro, () => handlers.start?.(true)), btn('tu-link', count, () => showEndings()))),
       el('tu-tcorner', iconBtn('tu-jade', L('help'), ic(art.help()), showHelp), iconBtn('tu-jade', O.settings, ic(art.gear()), showSettings), langBtn()),
@@ -542,7 +542,7 @@ export function createUI(root, data = {}, handlers = {}) {
   function showEnding({ ending, stats = {}, isNew, unlocked: ids } = {}, { retry, home } = {}) {
     const e = typeof ending === 'string' ? ENDINGS.find(x => x.id === ending) || { id: ending } : ending || {}; if (ids) unlocked = new Set(ids); else if (e.id) unlocked.add(e.id);
     const m = modal('tu-dark tu-endm', 'ending'), leave = fn => () => { m.close(); fn?.(); };
-    const stamp = el('tu-stamp', pic('tu-string', svg('0 0 120 120', `<circle cx="60" cy="60" r="55" fill="none" stroke="${RD}" stroke-width="5"/><circle cx="60" cy="60" r="45" fill="none" stroke="${RD}" stroke-width="2.5" stroke-dasharray="3 5"/>`)), txt('tu-stt', () => e.stamp ?? '๕๕๕'));
+    const stamp = el('tu-stamp', pic('tu-string', svg('0 0 120 120', `<circle cx="60" cy="60" r="55" fill="none" stroke="${RD}" stroke-width="5"/><circle cx="60" cy="60" r="45" fill="none" stroke="${RD}" stroke-width="2.5" stroke-dasharray="3 5"/>`)), txt('tu-stt', () => e.stamp ?? '555'));
     m.append(el('tu-pcard', el('tu-pbody', el('tu-pleft', pic('tu-ppic', postcard(e.id)), isNew ? txt('tu-new', O.newEnding) : null, stamp),
       el('tu-pright', txt('tu-h', e.title), el('tu-lines', ...(e.lines || []).map(l => txt('tu-line', l))), statRows({ ...stats, total: stats.total ?? stats.money }, ['total', 'served', 'accuracy', 'rating', 'laughs', 'bankWork', 'cat']),
         el('tu-trow', btn('tu-pink', L('retry'), leave(retry)), btn('tu-jade', O.book, () => showEndings(), ic(art.book())), btn('tu-wood', O.toMap, leave(home)))))));
@@ -567,7 +567,7 @@ export function createUI(root, data = {}, handlers = {}) {
 
   /* ---------- 555 ---------- */
   function laugh() {
-    const box = el('tu-laugh'), words = ['๕๕๕', 'ฮ่าๆๆ', '哈哈哈', '555'], cols = [YL, PK, OR, '#FFF6E0', '#8FD8EA', '#A8E05F'], quiet = calm(), n = quiet ? 5 : vw < 620 ? 22 : 34, base = Math.min(vw, vh * 1.35);
+    const box = el('tu-laugh'), words = ['555', 'ฮ่าๆๆ', '哈哈哈', '55555'], cols = [YL, PK, OR, '#FFF6E0', '#8FD8EA', '#A8E05F'], quiet = calm(), n = quiet ? 5 : vw < 620 ? 22 : 34, base = Math.min(vw, vh * 1.35);
     for (let i = 0; i < n; i++) {
       const w = el('tu-lw'); w.textContent = words[i % 4]; const gx = (i * .618 + Math.random() * .08) % 1, gy = (i + .5) / n, r = Math.random() * 50 - 25, s = base * (.055 + Math.random() * .085);
       w.style.cssText = `left:${gx * 100}%;top:${gy * 100}%;font-size:${s}px;color:${cols[i % 6]}`; box.append(w);
@@ -575,7 +575,7 @@ export function createUI(root, data = {}, handlers = {}) {
       if (w.animate) w.animate(quiet ? [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }] : [
         { transform: p(`translateY(${vh * .5}px) rotate(${-r * 2}deg) scale(.1)`), opacity: 1, easing: 'cubic-bezier(.2,1.5,.4,1)' }, { transform: p(`rotate(${r}deg) scale(1.2)`), offset: .28 }, { transform: p(`rotate(${r - 12}deg) scale(.96)`), offset: .42 }, { transform: p(`rotate(${r + 12}deg) scale(1.1)`), offset: .56 }, { transform: p(`rotate(${r - 8}deg) scale(1)`), offset: .72, opacity: 1 }, { transform: p(`translateY(-${vh * .7}px) rotate(${r * 3}deg) scale(1.3)`), opacity: 0 }], { duration: 1150, delay: d, fill: 'both', easing: 'ease-in-out' });
     }
-    const big = el('tu-lbig'); for (let i = 0; i < 3; i++) { const c = el('tu-lc'); c.textContent = '๕'; c.style.animationDelay = i * .09 + 's'; big.append(c); } box.append(big); top.append(box); setTimeout(() => box.remove(), 1650);
+    const big = el('tu-lbig'); for (let i = 0; i < 3; i++) { const c = el('tu-lc'); c.textContent = '5'; c.style.animationDelay = i * .09 + 's'; big.append(c); } box.append(big); top.append(box); setTimeout(() => box.remove(), 1650);
   }
 
   /* ---------- language ---------- */

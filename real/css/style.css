@@ -1,4 +1,4 @@
-/* 《泰奶 ๕๕๕》 interface. Everything lives under .tui with tu- class names so nothing leaks into .ride. */
+/* 《泰奶 555》 interface. Everything lives under .tui with tu- class names so nothing leaks into .ride. */
 .tui{--ink:#2A1438;--orange:#F26B1D;--pink:#FF7FA8;--jade:#0E8F77;--cream:#FFE9B8;--paper:#FFF6E0;--yellow:#FFC93C;--red:#E0293E;--hot:#D93A70;
   --pop:cubic-bezier(.2,1.7,.4,1);
   position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--ink);font:500 15px/1.35 Mitr,"Chiron GoRound TC","Noto Sans TC","PingFang TC","Sukhumvit Set",sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;

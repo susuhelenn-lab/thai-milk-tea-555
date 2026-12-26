@@ -222,7 +222,7 @@ function poke(c) { if (c.pokeT > G.t) return; c.pokeT = G.t + .8; jingle(c, true
 const stare = () => G.customers.forEach(c => { if (c.ghost) c.char.eyes(G.dark ? 1 : G.stage.mask.eyes); });
 function parade() { // villagers in masks dance past behind the queue; they are only passing
   const own = G, side = Math.random() < .5 ? -1 : 1, who = G.stage.folk.filter(t => !G.customers.some(c => c.type === t)); audio.sfx('bell');
-  for (let i = 0; i < Math.min(3, who.length); i++) { const p = chars.spawn(who[i], new THREE.Vector3(side * (7.5 + i * 1.5), 0, -5.3 - (i % 2) * .55), { mask: (i + custId) % 4 }); G.extras.push(p);
+  for (let i = 0; i < Math.min(3, who.length); i++) { const p = chars.spawn(who[i], new THREE.Vector3(side * (7.5 + i * 1.5), 0, -4.25 - (i % 2) * .3), { mask: (i + custId) % 4 }); G.extras.push(p);
     p.moveTo(new THREE.Vector3(-side * 8.5, 0, p.group.position.z), 1.15 + i * .04, () => { const k = own.extras.indexOf(p); if (k >= 0) { own.extras.splice(k, 1); p.remove(); } }); (G.march ||= []).push(p); }
 }
 function spawnBoss() {
@@ -580,7 +580,7 @@ function step(dt) {
   if (G.pull) { const P = G.pull; P.t += dt; P.phase = Math.sin(P.t * (3.1 + G.night * .35)); world.setPull(true, P.phase); ui.pullMeter({ active: true, phase: P.phase, progress: P.p }); }
   if (G.march?.length) { G.march = G.march.filter(p => p.group.parent); if ((G.marchT = (G.marchT || 0) - dt) < 0) { G.marchT = .52; const n = G.march.length, p = G.march[(G.marchN = (G.marchN || 0) + 1) % n]; if (n) { p.ring(true); if (Math.abs(p.group.position.x) < 5 && G.marchN % 2) audio.sfx('bell'); } } }
   if (G.live) {
-    const L = G.live; L.t -= dt; L.v = Math.round(L.v * (1 + dt * (L.boost ? .5 : .07))); ui.live({ active: L.t > 0, viewers: L.v, comments: L.boost ? ['5555555', '๕๕๕๕', 'ฮ่าๆๆๆ'] : ['555', 'ชาเย็น!', '?'] });
+    const L = G.live; L.t -= dt; L.v = Math.round(L.v * (1 + dt * (L.boost ? .5 : .07))); ui.live({ active: L.t > 0, viewers: L.v, comments: L.boost ? ['5555555', '55555', 'ฮ่าๆๆๆ'] : ['555', 'ชาเย็น!', '?'] });
     if (L.t <= 0) { const ch = L.char, own = G; G.live = null; ch.moveTo(new THREE.Vector3(7, 0, -5), 2.5, () => { const i = own.extras.indexOf(ch); if (i >= 0) { own.extras.splice(i, 1); ch.remove(); } }); }
   }
   if (G.bankBusy > 0) {
